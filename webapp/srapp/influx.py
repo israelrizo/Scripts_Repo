@@ -118,6 +118,61 @@ def databases():
     return sorted(v[0] for s in _series(res) for v in s.get("values", []) if v and v[0] != "_internal")
 
 
+def create_database(db):
+    """CREATE DATABASE (InfluxDB 1.x; a no-op when it already exists)."""
+    _check(db)
+    try:
+        query(None, f'CREATE DATABASE "{db}"')
+    except InfluxError as exc:
+        hint = (" — the InfluxDB user needs admin rights to create databases" if "authoriz" in str(exc).lower()
+                else "")
+        raise InfluxError(f"Could not create database {db}: {exc}{hint}")
+
+
+def database_status(dbs):
+    """{db: True/False} existence of each database (raises InfluxError when InfluxDB is unreachable)."""
+    have = set(databases())
+    return {d: d in have for d in dbs}
+
+
+def _host_of(url):
+    try:
+        return (urllib.parse.urlparse(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def ours(url, master_ip=""):
+    """True when a Backend Listener URL writes to the InfluxDB this app talks to (the Master's, or SR_INFLUX_URL in
+    local mode). Listeners pointing somewhere else are left alone."""
+    if not url or "${" in url:
+        return False
+    host = _host_of(url)
+    return host in {"localhost", "127.0.0.1", _host_of(INFLUX_URL)} | ({master_ip.lower()} if master_ip else set())
+
+
+def ensure_for_script(jmx, log, master_ip=""):
+    """Before a run: create the databases the script's Backend Listeners write to when they are missing.
+    Returns the list of databases created."""
+    targets = [t for t in listener_targets(jmx) if NAME_RE.match(t["db"] or "")]
+    mine = sorted({t["db"] for t in targets if ours(t["url"], master_ip)})
+    for t in targets:
+        if t["db"] not in mine:
+            log(f"influx: {t['db']} is written to {_host_of(t['url']) or t['url']}, not this InfluxDB: not checked")
+    if not mine:
+        return []
+    status = database_status(mine)
+    created = []
+    for db in mine:
+        if not status[db]:
+            create_database(db)
+            created.append(db)
+            log(f"influx: database {db} did not exist, created")
+    if not created:
+        log(f"influx: database{'s' if len(mine) > 1 else ''} {', '.join(mine)} ready")
+    return created
+
+
 def applications(db, measurement="jmeter"):
     _check(db, measurement)
     res = _first(query(db, f'SHOW TAG VALUES FROM "{measurement}" WITH KEY = "application"'))

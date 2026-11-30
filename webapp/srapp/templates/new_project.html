@@ -22,6 +22,11 @@
     <textarea id="folders" name="folders" rows="3">Modulos, Optimizaciones, Escenarios</textarea>
     <div class="hint">Comma separated, nested with '/', e.g. <code>Optimizaciones/Paquete_1</code>.</div>
   </div>
+  <div class="field">
+    <label for="influx_db">InfluxDB database <span class="muted">(optional)</span></label>
+    <input id="influx_db" type="text" name="influx_db" pattern="[A-Za-z0-9_.\-]{1,80}" placeholder="e.g. tesoreria_db">
+    <div class="hint">Created now for the live metrics; use the same name in the scripts' Backend Listener (<code>influxdbUrl …?db=</code>). Missing databases are also created before each run.</div>
+  </div>
   <button class="btn primary">Create project</button>
 </form>
 <div class="panel">

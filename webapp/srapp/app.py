@@ -345,6 +345,13 @@ def new_project():
         folder = projects.create_project(request.form.get("slug"), request.form.get("app_name"),
                                          request.form.get("folders"))
         flash(f"Project {folder} created from the template. Upload scripts and register tags.", "ok")
+        db = (request.form.get("influx_db") or "").strip()
+        if db:
+            try:
+                influx.create_database(db)
+                flash(f"InfluxDB database {db} is ready.", "ok")
+            except influx.InfluxError as exc:
+                flash(f"{exc}. Create it later in the project's Live monitor tab.", "warn")
         return redirect(url_for("project", name=folder, tab="scripts"))
     return render_template("new_project.html", suffix=Config.PROJECT_SUFFIX)
 
@@ -366,7 +373,22 @@ def project(name):
     elif tab == "runs":
         ctx.update(runs=runner.list_runs(project=name))
     elif tab == "monitor":
-        ctx.update(targets=_safe_targets(name))
+        targets = _safe_targets(name)
+        master_ip = ""
+        if settings.aws_mode():
+            try:
+                from . import aws
+                master_ip = next((i["private_ip"] for i in aws.instances() if i["role"] == "master"), "")
+            except Exception:  # noqa: BLE001 - only used to tell our InfluxDB from another one
+                pass
+        for t in targets:
+            t["ours"] = influx.ours(t["url"], master_ip)
+        db_status, db_error = {}, None
+        try:
+            db_status = influx.database_status(sorted({t["db"] for t in targets if t["ours"]}))
+        except influx.InfluxError as exc:
+            db_error = str(exc)
+        ctx.update(targets=targets, db_status=db_status, db_error=db_error)
     elif tab == "settings":
         from . import team
         ctx.update(ps=settings.project(name), crit=rpt.load_defaults(name), crit_info=team.profile_info(name),
@@ -405,6 +427,19 @@ def _safe_targets(name):
         return influx.project_targets(name)
     except projects.ProjectError:
         return []
+
+
+@app.post("/p/<name>/influx/databases")
+@login_required("operator")
+def influx_create_db(name):
+    _project_or_404(name)
+    db = (request.form.get("db") or "").strip()
+    try:
+        influx.create_database(db)
+        flash(f"InfluxDB database {db} is ready.", "ok")
+    except influx.InfluxError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("project", name=name, tab="monitor"))
 
 
 @app.post("/p/<name>/tags")

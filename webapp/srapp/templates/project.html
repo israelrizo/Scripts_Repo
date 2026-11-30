@@ -490,16 +490,27 @@
 {% if tab == 'monitor' %}
 <div class="panel">
   <h2>InfluxDB targets found in this project's Backend Listeners</h2>
+  {% if db_error %}<div class="flash warn">Could not check the databases: {{ db_error }}</div>{% endif %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Database</th><th>application</th><th>influxdbUrl</th><th></th></tr></thead>
+    <thead><tr><th>Database</th><th>Status</th><th>application</th><th>influxdbUrl</th><th></th></tr></thead>
     <tbody>
     {% for t in targets %}
-      <tr><td class="mono">{{ t.db }}</td><td class="mono">{{ t.application }}</td>
+      <tr><td class="mono">{{ t.db }}</td>
+        <td>{% if t.db in db_status %}{% if db_status[t.db] %}<span class="badge up">exists</span>{% else %}<span class="badge down">missing</span>
+          {% if can('operator') %}<form method="post" action="{{ url_for('influx_create_db', name=name) }}" style="display:inline">{{ csrf() }}<input type="hidden" name="db" value="{{ t.db }}"><button class="btn sm primary">Create</button></form>{% endif %}{% endif %}{% elif not t.ours %}<span class="muted" title="This listener writes to another InfluxDB">other InfluxDB</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="mono">{{ t.application }}</td>
         <td class="mono muted">{{ t.url }}{% if t.localhost and slaves %} <span class="badge stopped" title="In distributed mode the slaves would write to their own localhost">localhost</span>{% endif %}</td>
         <td class="right"><a class="btn sm primary" href="{{ url_for('monitor', db=t.db, app=t.application) }}">Open live monitor</a></td></tr>
-    {% else %}<tr><td colspan="4" class="empty">No enabled InfluxDB Backend Listener found in the tagged scripts.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="5" class="empty">No enabled InfluxDB Backend Listener found in the tagged scripts.</td></tr>{% endfor %}
     </tbody>
   </table></div>
+  <p class="hint">Missing databases are also created automatically before each run (InfluxDB drops the metrics sent to a database that does not exist).</p>
+  {% if can('operator') %}
+  <form method="post" action="{{ url_for('influx_create_db', name=name) }}" class="row mt" style="align-items:flex-end">{{ csrf() }}
+    <div class="field"><label for="new-db">Create a database</label><input id="new-db" type="text" name="db" required pattern="[A-Za-z0-9_.\-]{1,80}" placeholder="tesoreria_db"></div>
+    <div class="field" style="flex:0"><button class="btn">Create</button></div>
+  </form>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}
