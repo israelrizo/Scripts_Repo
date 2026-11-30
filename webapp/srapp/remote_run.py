@@ -225,7 +225,7 @@ export SR_REAL_JMETER="$REAL" SR_EXTRA_PROPS={q(' '.join(meta['props']))} SR_REM
 S=""; command -v setsid >/dev/null 2>&1 && S=setsid
 $S nohup bash -c 'bash run_by_tag.sh "$0"; echo $? > "$1"' {q(meta['tag'])} "$J/runs/$RUN.rc" > "$J/runs/$RUN.log" 2>&1 < /dev/null 9>&- &
 PID=$!
-echo "$PID {q(meta['user'])} {q(meta['tag'])} $RUN $P $DIST" > "$J/active.d/$P"
+echo "$PID {q(meta.get('email') or meta['user'])} {q(meta['tag'])} $RUN $P $DIST" > "$J/active.d/$P"
 echo "@@STARTED@@ $PID $REAL"
 """
     rc, out, err = aws.run(master, script, timeout=90)

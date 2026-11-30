@@ -1,0 +1,498 @@
+[
+[
+"File too large (limit {} MB, SR_MAX_UPLOAD_MB).",
+"Archivo demasiado grande (límite {} MB, SR_MAX_UPLOAD_MB)."
+],
+[
+"Tag '{}' added to run_by_tag.sh (backup kept in instance/backups).",
+"Tag '{}' agregado a run_by_tag.sh (respaldo en instance/backups)."
+],
+[
+"Tag '{}' removed.",
+"Tag '{}' eliminado."
+],
+[
+"Uploaded: {}",
+"Subido: {}"
+],
+[
+"{} moved to the web app trash (instance/trash).",
+"{} se movió a la papelera de la app (instance/trash)."
+],
+[
+"{} is now the baseline for its script (shared with the team).",
+"{} ahora es la línea base de su script (compartida con el equipo)."
+],
+[
+"Invalid username or password.",
+"Usuario o contraseña incorrectos."
+],
+[
+"Sign in again.",
+"Inicia sesión de nuevo."
+],
+[
+"Wrong or expired code.",
+"Código incorrecto o vencido."
+],
+[
+"Project {} created from the template. Upload scripts and register tags.",
+"Proyecto {} creado con la plantilla. Sube scripts y registra tags."
+],
+[
+"Texts regenerated from the current values and criteria.",
+"Textos regenerados con los valores y criterios actuales."
+],
+[
+"Too many failed attempts, try again in a few minutes.",
+"Demasiados intentos fallidos, intenta de nuevo en unos minutos."
+],
+[
+"Too many wrong codes, try again later.",
+"Demasiados códigos incorrectos, intenta más tarde."
+],
+[
+"InfluxDB database {} is ready.",
+"La base de InfluxDB {} está lista."
+],
+[
+"Quality {}: {}/100 ({}) · errors: {} — details in the Quality tab.",
+"Calidad {}: {}/100 ({}) · errores: {} — detalles en la pestaña Calidad."
+],
+[
+"Quality {}: {}/100 ({}) · errors: {}",
+"Calidad {}: {}/100 ({}) · errores: {}"
+],
+[
+"Tag not registered: provide a tag only when uploading a single script.",
+"Tag no registrado: indica un tag solo al subir un único script."
+],
+[
+"Tag '{}' registered for {}.",
+"Tag '{}' registrado para {}."
+],
+[
+"Folder tests/{} created.",
+"Carpeta tests/{} creada."
+],
+[
+"Password updated.",
+"Contraseña actualizada."
+],
+[
+"Folder renamed to tests/{}. Tags updated: {}.",
+"Carpeta renombrada a tests/{}. Tags actualizados: {}."
+],
+[
+"Folder renamed to tests/{}.",
+"Carpeta renombrada a tests/{}."
+],
+[
+"Confluence connection removed.",
+"Conexión de Confluence eliminada."
+],
+[
+"The texts were drafted for status {} but the criteria now give {}. Use 'Regenerar textos' or review the narrative before publishing.",
+"Los textos se redactaron para el estado {} pero los criterios ahora dan {}. Usa 'Regenerar textos' o revisa la narrativa antes de publicar."
+],
+[
+"User {} created.",
+"Usuario {} creado."
+],
+[
+"E-mail saved.",
+"Correo guardado."
+],
+[
+"{}. Create it later in the project's Live monitor tab.",
+"{}. Créala después en la pestaña Monitor en vivo del proyecto."
+],
+[
+"Database {} renamed to {} ({} points copied, {} deleted).",
+"Base {} renombrada a {} ({} puntos copiados, {} borrada)."
+],
+[
+"Database {} deleted with all its metrics.",
+"Base {} borrada con todas sus métricas."
+],
+[
+"Folder cloned as tests/{} with its files.",
+"Carpeta clonada como tests/{} con sus archivos."
+],
+[
+"Folder cloned as tests/{} (folders only).",
+"Carpeta clonada como tests/{} (solo carpetas)."
+],
+[
+"Confluence connection saved. Use 'Test connection' to verify it.",
+"Conexión de Confluence guardada. Usa 'Probar conexión' para verificarla."
+],
+[
+"Role of {} updated.",
+"Rol de {} actualizado."
+],
+[
+"Folder tests/{} deleted.",
+"Carpeta tests/{} borrada."
+],
+[
+"Password of {} reset.",
+"Contraseña de {} restablecida."
+],
+[
+"Two-factor authentication enabled.",
+"Verificación en dos pasos activada."
+],
+[
+"2FA of {} removed; they can enrol again from their account.",
+"2FA de {} eliminado; puede volver a activarlo desde su cuenta."
+],
+[
+"Two-factor authentication disabled.",
+"Verificación en dos pasos desactivada."
+],
+[
+"User {} deleted.",
+"Usuario {} borrado."
+],
+[
+"API token created. Copy it now, it will not be shown again.",
+"Token de API creado. Cópialo ahora, no se volverá a mostrar."
+],
+[
+"JMeter found: {}",
+"JMeter encontrado: {}"
+],
+[
+"Google Drive folder saved.",
+"Carpeta de Google Drive guardada."
+],
+[
+"Google Drive folder: detected automatically.",
+"Carpeta de Google Drive: se detecta automáticamente."
+],
+[
+"Declared for Windows (your user): {}. New consoles and Explorer pick it up; .jmx files now open in JMeter.",
+"Declarado en Windows (tu usuario): {}. Las consolas nuevas y el Explorador ya lo toman; los .jmx ahora se abren con JMeter."
+],
+[
+"API token revoked.",
+"Token de API revocado."
+],
+[
+"Could not declare JMeter for Windows ({}).",
+"No se pudo declarar JMeter en Windows ({})."
+],
+[
+"Presentation saved in your Google Drive: {}. Drive for desktop uploads it in a few seconds; open it in Drive with Google Slides.",
+"Presentación guardada en tu Google Drive: {}. Drive para escritorio la sube en unos segundos; ábrela en Drive con Google Slides."
+],
+[
+"Acceptance criteria {}.",
+"Criterios de aceptación: {}."
+],
+[
+"Project settings {}.",
+"Configuración del proyecto: {}."
+],
+[
+"Pull request opened{}: {}",
+"Pull request abierto{}: {}"
+],
+[
+"This execution already has bug {}.",
+"Esta ejecución ya tiene el bug {}."
+],
+[
+"E-mail sent to {}.",
+"Correo enviado a {}."
+],
+[
+"{} is not a git repository.",
+"{} no es un repositorio de git."
+],
+[
+"Settings saved.",
+"Configuración guardada."
+],
+[
+"Criteria must be numbers (empty = not evaluated).",
+"Los criterios deben ser números (vacío = no se evalúa)."
+],
+[
+"Pull request not created: {}",
+"No se creó el pull request: {}"
+],
+[
+"Jira OK{}.",
+"Jira OK{}."
+],
+[
+"Jira bug {} created in {} under epic {} with {} attached.",
+"Bug de Jira {} creado en {} bajo la épica {} con {} adjunto."
+],
+[
+"Jira bug {} created in {} under epic {}.",
+"Bug de Jira {} creado en {} bajo la épica {}."
+],
+[
+"Fetch the report first: {} is not on this computer yet.",
+"Primero trae el reporte: {} aún no está en este equipo."
+],
+[
+"E-mail not sent: {}",
+"Correo no enviado: {}"
+],
+[
+"Not saved: {}",
+"No se guardó: {}"
+],
+[
+"Bitbucket OK: {} (main branch {}).",
+"Bitbucket OK: {} (rama principal {})."
+],
+[
+"Jira / Bitbucket settings saved.",
+"Configuración de Jira / Bitbucket guardada."
+],
+[
+"Execution scheduled.",
+"Ejecución programada."
+],
+[
+"The report was not attached: {}",
+"No se adjuntó el reporte: {}"
+],
+[
+"Bug not created: {}",
+"No se creó el bug: {}"
+],
+[
+"Committed and pushed {}.",
+"Commit y push de {} hechos."
+],
+[
+"Schedule deleted.",
+"Programación borrada."
+],
+[
+"Test e-mail sent to {}.",
+"Correo de prueba enviado a {}."
+],
+[
+"New Relic services for this project: {}.",
+"Servicios de New Relic de este proyecto: {}."
+],
+[
+"Remote (AWS) mode is disabled. Enable it in Settings → AWS.",
+"El modo remoto (AWS) está desactivado. Actívalo en Configuración → AWS."
+],
+[
+"Setup imported: servers, paths, Grafana and tunnels configured. Now sign in (AWS SSO login): the first sync brings the team settings, criteria and history.",
+"Configuración importada: servidores, rutas, Grafana y túneles listos. Ahora inicia sesión (AWS SSO): la primera sincronización trae la configuración, criterios e historial del equipo."
+],
+[
+"Scheduler power settings saved.",
+"Configuración de energía de las programadas guardada."
+],
+[
+"Tunnel open: localhost:{} → Master:{}",
+"Túnel abierto: localhost:{} → Master:{}"
+],
+[
+"SSH key created: {}. The app adds its public part to the servers on the next copy.",
+"Llave SSH creada: {}. La app agrega su parte pública a los servidores en la siguiente copia."
+],
+[
+"Chat space added.",
+"Espacio de Chat agregado."
+],
+[
+"Setup not imported: {}",
+"Configuración no importada: {}"
+],
+[
+"Team sync settings saved.",
+"Configuración de sincronización del equipo guardada."
+],
+[
+"New Relic OK: account '{}' as {}.",
+"New Relic OK: cuenta '{}' como {}."
+],
+[
+"New Relic settings saved.",
+"Configuración de New Relic guardada."
+],
+[
+"Tunnel {} closed.",
+"Túnel {} cerrado."
+],
+[
+"AWS identity: {} (account {})",
+"Identidad de AWS: {} (cuenta {})"
+],
+[
+"Published to the team: {}. Every installation applies it on its next sync.",
+"Publicado al equipo: {}. Cada instalación lo aplica en su siguiente sincronización."
+],
+[
+"At most 20 services per project.",
+"Máximo 20 servicios por proyecto."
+],
+[
+"Tunnel saved.",
+"Túnel guardado."
+],
+[
+"Instances: {}",
+"Instancias: {}"
+],
+[
+"AWS settings saved.",
+"Configuración de AWS guardada."
+],
+[
+"Chat space removed.",
+"Espacio de Chat eliminado."
+],
+[
+"Team settings applied (published by {}).",
+"Configuración del equipo aplicada (publicada por {})."
+],
+[
+"No team settings published yet.",
+"Aún no hay configuración publicada del equipo."
+],
+[
+"Tunnel removed.",
+"Túnel eliminado."
+],
+[
+"Master via SSM: {}",
+"Master por SSM: {}"
+],
+[
+"Chat settings saved.",
+"Configuración de Chat guardada."
+],
+[
+"Master via SSH (push sync): {}",
+"Master por SSH (copia push): {}"
+],
+[
+"Test message sent to {}.",
+"Mensaje de prueba enviado a {}."
+],
+[
+"New Relic service pinned: {}.",
+"Servicio de New Relic fijado: {}."
+],
+[
+"{} unpinned. Services are discovered automatically for each run again.",
+"{} se quitó. Los servicios se vuelven a descubrir en cada ejecución."
+],
+[
+"{} unpinned.",
+"{} se quitó."
+],
+[
+"Pinned services cleared: they are discovered automatically for each run.",
+"Servicios fijados eliminados: se descubren automáticamente en cada ejecución."
+],
+[
+"Language saved.",
+"Idioma guardado."
+],
+[
+"Notification preferences saved.",
+"Preferencias de notificaciones guardadas."
+],
+[
+"Type the database name ({}) to confirm the deletion",
+"Escribe el nombre de la base ({}) para confirmar el borrado"
+],
+[
+"{} is still used by the Backend Listener of {}: point those scripts to the right database first, then it can be {}",
+"{} todavía la usa el Backend Listener de {}: primero apunta esos scripts a la base correcta y luego se podrá {}"
+],
+[
+"The new name is the same as the current one",
+"El nombre nuevo es igual al actual"
+],
+[
+"tests/{} cannot be deleted: it contains {} JMeter script(s) ({}). Move or remove them first.",
+"No se puede borrar tests/{}: contiene {} script(s) de JMeter ({}). Muévelos o quítalos primero."
+],
+[
+"tests/{} cannot be deleted: it is not empty ({} file(s), e.g. {}).",
+"No se puede borrar tests/{}: no está vacía ({} archivo(s), p. ej. {})."
+],
+[
+"tests/{} already exists",
+"tests/{} ya existe"
+],
+[
+"tests/{} does not exist",
+"tests/{} no existe"
+],
+[
+"A folder cannot be cloned inside itself",
+"Una carpeta no se puede clonar dentro de sí misma"
+],
+[
+"A folder cannot be moved inside itself",
+"Una carpeta no se puede mover dentro de sí misma"
+],
+[
+"Folder: letters, digits, '_' or '-', separated by '/'",
+"Carpeta: letras, dígitos, '_' o '-', separadas por '/'"
+],
+[
+"Paste the APM URL from New Relic or type the service name",
+"Pega la URL del APM de New Relic o escribe el nombre del servicio"
+],
+[
+"That link is not an APM application: type the APM service name (appName) too",
+"Ese enlace no es de una aplicación APM: escribe también el nombre del servicio (appName)"
+],
+[
+"The New Relic link must be an https:// URL",
+"El enlace de New Relic debe ser una URL https://"
+],
+[
+"{} started {} on {} using the Slaves",
+"{} inició {} en {} usando los Slaves"
+],
+[
+"{} started {} on {}",
+"{} inició {} en {}"
+],
+[
+"{}'s test {} on {} ended",
+"Terminó la prueba {1} de {0} en {2}"
+],
+[
+"A test of another engineer is running on the Master.",
+"Una prueba de otro ingeniero está corriendo en el Master."
+],
+[
+"The Master has a free slot again.",
+"El Master vuelve a tener un lugar libre."
+],
+[
+"The scripts repository is {} commit(s) behind Bitbucket (origin/{})",
+"El repositorio de scripts está {} commit(s) atrás de Bitbucket (origin/{})"
+],
+[
+"Pull on the Git page to get the team's latest scripts and tags before running or committing.",
+"Haz Pull en la página Git para tener los últimos scripts y tags del equipo antes de ejecutar o hacer commit."
+],
+[
+"{} commit(s) of this computer are not pushed to Bitbucket",
+"{} commit(s) de este equipo no se han subido a Bitbucket"
+],
+[
+"Push them on the Git page so the team and the servers get them.",
+"Súbelos con push en la página Git para que el equipo y los servidores los tengan."
+]
+]

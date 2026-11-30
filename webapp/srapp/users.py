@@ -199,6 +199,17 @@ def user_by_token(token):
     return None
 
 
+def set_notify(username, prefs):
+    _update(username, lambda u: u.__setitem__("notify", {k: bool(v) for k, v in prefs.items()}))
+
+
+def set_lang(username, lang):
+    from .i18n import LANGS
+    if lang not in LANGS:
+        raise ValueError("Unknown language")
+    _update(username, lambda u: u.__setitem__("lang", lang))
+
+
 def set_drive_path(username, path):
     _update(username, lambda u: u.__setitem__("drive_path", (path or "").strip()[:400]))
 

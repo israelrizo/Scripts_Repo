@@ -83,6 +83,8 @@ if __name__ == "__main__":
     if stale:
         print(f"closed {stale} SSM tunnel(s) left by a previous run")
     scheduler.start_background()
+    from srapp import notifications
+    notifications.start_background()
     from srapp import settings
     if settings.aws_mode():
         from srapp import remote_run

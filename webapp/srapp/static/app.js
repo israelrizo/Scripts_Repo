@@ -3,6 +3,9 @@ window.SR = window.SR || {};
 (function (SR) {
   const csrf = () => document.querySelector('meta[name="csrf-token"]').content;
   SR.csrf = csrf;
+  // translations for the chosen language (base.html → #i18n); {0}, {1}… are replaced by the arguments
+  SR.i18n = (() => { try { return JSON.parse(document.getElementById('i18n').textContent); } catch (e) { return {}; } })();
+  SR.t = (s, ...args) => (SR.i18n[s] || s).replace(/\{(\d+)\}/g, (m, i) => (args[i] ?? m));
 
   SR.getJSON = async (url) => {
     const r = await fetch(url, { headers: { 'X-CSRF-Token': csrf() }, credentials: 'same-origin' });
@@ -53,18 +56,18 @@ window.SR = window.SR || {};
     try {
       const s = await SR.getJSON('/api/status');
       const ib = document.getElementById('influx-badge');
-      if (ib) { ib.className = 'badge ' + (s.influx.ok ? 'up' : 'down'); ib.textContent = 'InfluxDB ' + (s.influx.ok ? 'up' : 'down'); ib.title = s.influx.detail; }
+      if (ib) { ib.className = 'badge ' + (s.influx.ok ? 'up' : 'down'); ib.textContent = 'InfluxDB ' + SR.t(s.influx.ok ? 'up' : 'down'); ib.title = s.influx.detail; }
       const sb = document.getElementById('servers-badge');
       if (sb) {
         try {
           const a = await SR.getJSON('/api/servers');
-          if (a.error) { sb.className = 'badge down'; sb.textContent = a.auth ? 'AWS session expired' : 'AWS error'; sb.title = a.error; }
+          if (a.error) { sb.className = 'badge down'; sb.textContent = SR.t(a.auth ? 'AWS session expired' : 'AWS error'); sb.title = a.error; }
           else {
             const up = a.instances.filter((i) => i.state === 'running' && i.ssm).length;
             sb.className = 'badge ' + (up === a.instances.length ? 'up' : (up ? 'stopped' : 'down'));
             sb.textContent = `Servers ${up}/${a.instances.length} on` + (up && a.auto_off ? ` · auto-off ${a.auto_off}` : '');
           }
-        } catch (e) { sb.className = 'badge down'; sb.textContent = 'Servers ?'; }
+        } catch (e) { sb.className = 'badge down'; sb.textContent = SR.t('Servers') + ' ?'; }
       }
       s.slaves.forEach((sl) => {
         const el = document.querySelector(`[data-slave="${CSS.escape(sl.host)}"]`);
@@ -101,7 +104,7 @@ window.SR = window.SR || {};
           if (follow.checked) el.scrollTop = el.scrollHeight;
         }
         offset = d.offset;
-        statusEl.textContent = d.status; statusEl.className = 'badge ' + d.status;
+        statusEl.textContent = SR.t(d.status); statusEl.className = 'badge ' + d.status;
         if (d.started) document.getElementById('run-elapsed').textContent = fmtElapsed(((d.ended || Date.now() / 1000) - d.started));
         if (!['running', 'starting', 'stopping'].includes(d.status)) {
           done = true;
@@ -162,9 +165,9 @@ window.SR = window.SR || {};
       clearTimeout(timer);
       const info = document.getElementById('run-jira-info');
       const key = jira.value.trim().toUpperCase();
-      if (!/^[A-Z][A-Z0-9_]{0,19}-\d{1,9}$/.test(key)) { info.textContent = 'A comment with the results is added when the run ends.'; return; }
+      if (!/^[A-Z][A-Z0-9_]{0,19}-\d{1,9}$/.test(key)) { info.textContent = SR.t('A comment with the results is added when the run ends.'); return; }
       timer = setTimeout(async () => {
-        info.textContent = 'Looking up ' + key + '…';
+        info.textContent = SR.t('Looking up {0}…', key);
         try { const d = await SR.getJSON('/api/jira/' + key); info.textContent = `✓ ${d.key} · ${d.summary} (${d.status})`; }
         catch (e) { info.textContent = '⚠ ' + e.message; }
       }, 500);
@@ -196,14 +199,14 @@ window.SR = window.SR || {};
       if (d.error) t.textContent = 'AWS: ' + d.error;
       else if (Array.isArray(d.active) && d.active.length) {
         const max = d.max_runs || 3;
-        t.replaceChildren(document.createTextNode(`🔒 ${d.active.length}/${max} test slots in use on the Master (one per project):`));
+        t.replaceChildren(document.createTextNode('🔒 ' + SR.t('{0}/{1} test slots in use on the Master (one per project):', d.active.length, max)));
         const ul = document.createElement('ul');
-        d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · using the Slaves' : ''} (run ${a.run})`; ul.append(li); });
+        d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · ' + SR.t('using the Slaves') : ''} (${SR.t('run')} ${a.run})`; ul.append(li); });
         t.append(ul);
       }
       else if (d.active_error) t.textContent = d.active_error;
-      else if (d.instances.some((i) => i.role === 'master' && i.state === 'running' && i.ssm)) t.textContent = `✓ The Master is free: 0/${d.max_runs || 3} test slots in use.`;
-      else t.textContent = 'The Master is not running.';
+      else if (d.instances.some((i) => i.role === 'master' && i.state === 'running' && i.ssm)) t.textContent = '✓ ' + SR.t('The Master is free: 0/{0} test slots in use.', d.max_runs || 3);
+      else t.textContent = SR.t('The Master is not running.');
     } catch (e) { t.textContent = e.message; }
   };
 
@@ -212,10 +215,10 @@ window.SR = window.SR || {};
   if (ao) SR.getJSON(ao.dataset.url).then((d) => {
     if (d.error) { ao.textContent = '⚠ AWS: ' + d.error; return; }
     const up = d.instances.filter((i) => i.state === 'running' && i.ssm).length;
-    let msg = `Servers: ${up}/${d.instances.length} running.`;
+    let msg = SR.t('Servers: {0}/{1} running.', up, d.instances.length);
     if (d.auto_off && d.auto_off_min != null) {
       const h = Math.floor(d.auto_off_min / 60), m = Math.round(d.auto_off_min % 60);
-      msg += ` Automatic shutdown at ${d.auto_off} (in ${h} h ${m} min)` + (d.auto_off_min < 90 ? ' — ⚠ a long test will be cut.' : '.');
+      msg += ' ' + SR.t('Automatic shutdown at {0} (in {1} h {2} min)', d.auto_off, h, m) + (d.auto_off_min < 90 ? ' — ⚠ ' + SR.t('a long test will be cut.') : '.');
     }
     ao.textContent = msg;
   }).catch(() => {});
@@ -224,18 +227,19 @@ window.SR = window.SR || {};
   const rrb = document.getElementById('remote-results-btn');
   if (rrb) rrb.addEventListener('click', async () => {
     const dlg = document.getElementById('dlg-remote'), body = document.getElementById('remote-body');
-    body.replaceChildren(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="3" class="empty">Asking the Master…</td>' }));
+    body.replaceChildren(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="3" class="empty"></td>' }));
+    body.querySelector('td').textContent = SR.t('Asking the Master…');
     dlg.showModal();
     try {
       const d = await SR.getJSON(rrb.dataset.url);
       body.replaceChildren();
-      if (!d.results.length) body.appendChild(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="3" class="empty">No results on the Master for this project.</td>' }));
+      if (!d.results.length) { const tr = Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="3" class="empty"></td>' }); tr.firstChild.textContent = SR.t('No results on the Master for this project.'); body.appendChild(tr); }
       d.results.forEach((r) => {
         const tr = document.createElement('tr');
         const act = document.createElement('td'); act.className = 'right';
-        if (r.local) act.textContent = '✓ on this computer';
+        if (r.local) act.textContent = '✓ ' + SR.t('on this computer');
         else {
-          const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm primary'; b.textContent = 'Fetch';
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm primary'; b.textContent = SR.t('Fetch');
           b.addEventListener('click', () => { document.getElementById('remote-result').value = r.name; document.getElementById('remote-form').submit(); });
           act.appendChild(b);
         }
@@ -268,7 +272,7 @@ window.SR = window.SR || {};
         cb.type = 'checkbox'; cb.name = 'apps'; cb.value = name; cb.checked = d.pinned.includes(name) || (!d.pinned.length && d.apps.indexOf(a) < 3);
         pin.appendChild(cb);
         const link = document.createElement('td');
-        if (d.links[name]) { const l = document.createElement('a'); l.href = d.links[name]; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Open ↗'; link.appendChild(l); }
+        if (d.links[name]) { const l = document.createElement('a'); l.href = d.links[name]; l.target = '_blank'; l.rel = 'noopener'; l.textContent = SR.t('Open ↗'); link.appendChild(l); }
         tr.append(pin, td(name, 'mono'), td(a.requests === '' ? '' : Number(a.requests).toLocaleString(), 'num'), td(a.matched_by), link);
         body.appendChild(tr);
       });
@@ -280,11 +284,11 @@ window.SR = window.SR || {};
   if (nrp) {
     const box = document.getElementById('nr-body');
     const load = async () => {
-      box.textContent = 'Loading…';
+      box.textContent = SR.t('Loading…');
       try {
         const d = await SR.getJSON(nrp.dataset.url);
         const apps = Object.entries(d.apps || {});
-        if (!apps.length) { box.textContent = 'No APM data for this window.'; return; }
+        if (!apps.length) { box.textContent = SR.t('No APM data for this window.'); return; }
         const tbl = document.createElement('table');
         tbl.innerHTML = '<thead><tr><th>Service</th><th class="num">Requests</th><th class="num">RPM</th><th class="num">Avg ms</th><th class="num">p95 ms</th><th class="num">Error %</th><th class="num">DB ms</th><th class="num">Ext ms</th><th class="num">CPU %</th><th class="num">Mem %</th></tr></thead>';
         const tb = document.createElement('tbody');
@@ -353,7 +357,7 @@ window.SR = window.SR || {};
       if (!words.length) items = (tags || []).filter((t) => t.recent).concat((tags || []).filter((t) => !t.recent && t.exists)).slice(0, 12);
       sel = Math.min(sel, Math.max(items.length - 1, 0));
       list.replaceChildren();
-      if (!items.length) { const li = document.createElement('li'); li.className = 'q-empty'; li.textContent = 'No matching tag'; list.appendChild(li); }
+      if (!items.length) { const li = document.createElement('li'); li.className = 'q-empty'; li.textContent = SR.t('No matching tag'); list.appendChild(li); }
       items.forEach((t, i) => {
         const li = document.createElement('li'); li.id = 'q-opt-' + i; li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', i === sel ? 'true' : 'false');
@@ -416,3 +420,52 @@ window.SR = window.SR || {};
     }));
   });
 })();
+
+/* Notifications bell: polls /api/notifications, shows the unread count and the latest items; optional desktop
+   alerts for items that arrive while the page is open. */
+(function (SR) {
+  const btn = document.getElementById('notif-btn');
+  if (!btn) return;
+  const panel = document.getElementById('notif-panel'), list = document.getElementById('notif-list');
+  const count = document.getElementById('notif-count');
+  let seen = null;
+  const when = (ts) => new Date(ts * 1000).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const render = (d) => {
+    count.hidden = !d.unread; count.textContent = d.unread > 99 ? '99+' : d.unread;
+    btn.setAttribute('aria-label', `${SR.t('Notifications')}: ${d.unread}`);
+    list.replaceChildren();
+    if (!d.items.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = SR.t('No notifications.'); list.append(li); return; }
+    d.items.forEach((n) => {
+      const li = document.createElement('li'); li.className = (n.read ? '' : 'unread ') + (n.level || '');
+      const a = document.createElement(n.url ? 'a' : 'div'); if (n.url) a.href = n.url;
+      const b = document.createElement('b'); b.textContent = n.title;
+      const p = document.createElement('div'); p.className = 'hint'; p.textContent = n.body;
+      const w = document.createElement('div'); w.className = 'when'; w.textContent = when(n.created);
+      a.append(b, p, w); li.append(a); list.append(li);
+    });
+  };
+  const load = async () => {
+    try {
+      const d = await SR.getJSON('/api/notifications');
+      render(d);
+      const fresh = d.items.filter((n) => !n.read && seen && !seen.has(n.id));
+      if (d.desktop && fresh.length && 'Notification' in window && Notification.permission === 'granted') {
+        fresh.slice(0, 3).forEach((n) => { const x = new Notification(n.title, { body: n.body, tag: n.id }); if (n.url) x.onclick = () => { window.focus(); location.href = n.url; }; });
+      }
+      seen = new Set(d.items.map((n) => n.id));
+    } catch (e) { /* signed out or offline: try again later */ }
+  };
+  const toggle = (open) => { panel.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  btn.addEventListener('click', (ev) => { ev.stopPropagation(); toggle(panel.hidden); });
+  document.addEventListener('click', (ev) => { if (!panel.hidden && !panel.contains(ev.target)) toggle(false); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !panel.hidden) { toggle(false); btn.focus(); } });
+  document.getElementById('notif-read').addEventListener('click', async () => {
+    const body = new URLSearchParams({ csrf_token: SR.csrf() });
+    await fetch('/api/notifications/read', { method: 'POST', body, headers: { 'X-CSRF-Token': SR.csrf() }, credentials: 'same-origin' });
+    load();
+  });
+  const desk = document.getElementById('notify-desktop');
+  if (desk) desk.addEventListener('change', () => { if (desk.checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); });
+  load();
+  setInterval(load, 30000);
+})(window.SR);

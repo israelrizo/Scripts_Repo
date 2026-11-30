@@ -5,7 +5,7 @@ import json
 import threading
 from datetime import date, timedelta
 
-from flask import flash, g, redirect, render_template, request, send_file, url_for
+from flask import flash, g, jsonify, redirect, render_template, request, send_file, url_for
 
 from . import drive, metrics, weekly_deck
 from .app import app, login_required
@@ -42,6 +42,27 @@ def _week_arg(value):
         return metrics.week_start(date.fromisoformat(value)) if value else metrics.week_start()
     except ValueError:
         return metrics.week_start()
+
+
+@app.get("/api/notifications")
+@login_required()
+def api_notifications():
+    from . import i18n, notifications
+    items, unread = notifications.for_user(g.user["username"])
+    me = g.user["username"]
+    return jsonify(unread=unread, desktop=notifications.prefs(me).get("desktop", False), items=[
+        {"id": i["id"], "kind": i["kind"], "level": i.get("level", "info"), "title": i18n.t_plain(i["title"]),
+         "body": i18n.t_plain(i.get("body", "")), "url": i.get("url", ""), "created": i["created"],
+         "read": me in i.get("read_by", [])} for i in items])
+
+
+@app.post("/api/notifications/read")
+@login_required()
+def api_notifications_read():
+    from . import notifications
+    ids = request.form.getlist("id") or None
+    notifications.mark_read(g.user["username"], ids)
+    return jsonify(ok=True)
 
 
 @app.get("/dashboard")

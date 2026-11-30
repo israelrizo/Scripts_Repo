@@ -74,8 +74,8 @@
     <thead><tr><th>Started</th><th>Project</th><th>Tag</th><th>Engineer</th><th>Status</th><th>Verdict</th><th class="num">Error %</th><th class="num">p95</th></tr></thead>
     <tbody>{% for r in w.runs %}<tr>
       <td class="nowrap">{{ r.started|dt }}</td><td>{{ short(r.project) }}</td><td><code>{{ r.tag }}</code>{% if r.slaves %} <span class="chip">{{ r.slaves }} slaves</span>{% endif %}</td>
-      <td title="{{ r.who }}">{{ person(r.who) }}</td><td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
-      <td>{% if r.verdict %}<span class="badge {{ 'finished' if r.verdict == 'SATISFACTORIA' else 'failed' }}">{{ r.verdict|lower }}</span>{% endif %}</td>
+      <td title="{{ r.who }}">{{ person(r.who) }}</td><td><span class="badge {{ r.status }}">{{ tr(r.status) }}</span></td>
+      <td>{% if r.verdict %}<span class="badge {{ 'finished' if r.verdict == 'SATISFACTORIA' else 'failed' }}">{{ tr(r.verdict|lower) }}</span>{% endif %}</td>
       <td class="num">{{ r.error_pct ~ ' %' if r.error_pct is not none else '' }}</td>
       <td class="num">{{ '{:,.0f} ms'.format(r.p95) if r.p95 is not none else '' }}</td></tr>
     {% else %}<tr><td colspan="8" class="empty">No executions this week.</td></tr>{% endfor %}</tbody>

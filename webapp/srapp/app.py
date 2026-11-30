@@ -14,7 +14,7 @@ from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, r
 from markupsafe import Markup
 from werkzeug.security import safe_join
 
-from . import confluence, influx, projects, runner, settings, totp, users, version
+from . import confluence, i18n, influx, projects, runner, settings, totp, users, version
 from . import compare as cmp
 from . import report as rpt
 from .config import Config, load_secret_key
@@ -63,6 +63,7 @@ def csrf_token():
 
 
 app.jinja_env.globals["csrf_token"] = csrf_token
+i18n.init_app(app)
 app.jinja_env.globals["csp_nonce"] = lambda: g.get("csp_nonce", "")
 
 
@@ -298,6 +299,18 @@ def account():
                     if problem:
                         flash(problem, "warn")
                 users.set_jmeter_path(me, path)
+            elif action == "lang":
+                users.set_lang(me, request.form.get("lang", ""))
+                g.lang = None
+                flash("Language saved.", "ok")
+                nxt = request.form.get("next", "")
+                if nxt.startswith("/") and not nxt.startswith("//"):
+                    return redirect(nxt)
+            elif action == "notify":
+                from . import notifications
+                users.set_notify(me, {**{k: bool(request.form.get(k)) for k in notifications.KINDS},
+                                      "desktop": bool(request.form.get("desktop"))})
+                flash("Notification preferences saved.", "ok")
             elif action == "drive":
                 from pathlib import Path as _P
                 path = request.form.get("drive_path", "").strip().strip('"')
@@ -313,8 +326,8 @@ def account():
         return redirect(url_for("account"))
     u = users.get(me) or {}
     setup = session.get("totp_setup")
-    from . import drive, jmeter_gui
-    return render_template("account.html", u=u, has_2fa=bool(u.get("totp_enc")), setup=setup,
+    from . import drive, jmeter_gui, notifications
+    return render_template("account.html", u=u, notify=notifications.prefs(me), notify_kinds=notifications.KINDS, has_2fa=bool(u.get("totp_enc")), setup=setup,
                            jmeter_found=jmeter_gui.detect(), drive_found=drive.detect(u.get("email", "")),
                            qr=totp.qr_svg(totp.uri(setup, me)) if setup else None,
                            new_token=session.pop("new_token", None), tokens=u.get("api_tokens", []))

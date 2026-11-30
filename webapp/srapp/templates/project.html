@@ -29,7 +29,7 @@
 
 <nav class="tabs">
   {% for key, label in [('tags','Tags'),('scripts','Scripts'),('data','Data files'),('results','Reports'),('runs','Executions'),('monitor','Live monitor'),('quality','Quality'),('settings','Settings')] %}
-  <a href="{{ url_for('project', name=name, tab=key) }}" class="{{ 'active' if tab == key }}">{{ label }}{% if key == 'tags' %} <span class="chip">{{ tags|length }}</span>{% endif %}</a>
+  <a href="{{ url_for('project', name=name, tab=key) }}" class="{{ 'active' if tab == key }}">{{ tr(label) }}{% if key == 'tags' %} <span class="chip">{{ tags|length }}</span>{% endif %}</a>
   {% endfor %}
 </nav>
 
