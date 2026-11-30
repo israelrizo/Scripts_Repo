@@ -507,10 +507,35 @@
   <p class="hint">Missing databases are also created automatically before each run (InfluxDB drops the metrics sent to a database that does not exist).</p>
   {% if can('operator') %}
   <form method="post" action="{{ url_for('influx_create_db', name=name) }}" class="row mt" style="align-items:flex-end">{{ csrf() }}
+    <input type="hidden" name="action" value="create">
     <div class="field"><label for="new-db">Create a database</label><input id="new-db" type="text" name="db" required pattern="[A-Za-z0-9_.\-]{1,80}" placeholder="tesoreria_db"></div>
     <div class="field" style="flex:0"><button class="btn">Create</button></div>
   </form>
   {% endif %}
 </div>
+{% if can('admin') and all_dbs %}
+<div class="panel mt" id="influx-dbs">
+  <h2>Databases in InfluxDB <span class="muted" style="font-weight:400">· fix a wrong name (admins)</span></h2>
+  <p class="muted">InfluxDB cannot rename a database: <b>Rename</b> creates the new one, copies every metric into it and deletes the old one only if the copy worked. <b>Delete</b> removes the database and all its metrics, with no undo. A database still used by a project's scripts cannot be renamed or deleted: point the scripts' Backend Listener to the right name first.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Database</th><th>Used by</th><th></th></tr></thead>
+    <tbody>{% for d in all_dbs %}{% set used = db_usage.get(d) %}<tr>
+      <td class="mono">{{ d }}</td>
+      <td>{% for p in used or [] %}<span class="chip">{{ p.replace(cfg.PROJECT_SUFFIX, '') }}</span> {% else %}<span class="muted">no script</span>{% endfor %}</td>
+      <td class="right">{% if not used %}<div class="actions">
+        <details class="folder-edit"><summary class="btn sm" aria-label="Rename {{ d }}">✎ Rename</summary>
+          <form method="post" action="{{ url_for('influx_create_db', name=name) }}" class="row mt" data-confirm="Copy every metric of {{ d }} into the new database and delete {{ d }}?">{{ csrf() }}
+            <input type="hidden" name="action" value="rename"><input type="hidden" name="db" value="{{ d }}">
+            <input type="text" name="new_db" required pattern="[A-Za-z0-9_.\-]{1,80}" aria-label="New name for {{ d }}" placeholder="correct_name_db">
+            <button class="btn sm primary">Rename</button></form></details>
+        <details class="folder-edit"><summary class="btn sm danger" aria-label="Delete {{ d }}">🗑 Delete</summary>
+          <form method="post" action="{{ url_for('influx_create_db', name=name) }}" class="row mt">{{ csrf() }}
+            <input type="hidden" name="action" value="delete"><input type="hidden" name="db" value="{{ d }}">
+            <input type="text" name="confirm" required autocomplete="off" aria-label="Type {{ d }} to confirm" placeholder="type {{ d }} to confirm">
+            <button class="btn sm danger">Delete forever</button></form></details>
+      </div>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
 {% endif %}
 {% endblock %}

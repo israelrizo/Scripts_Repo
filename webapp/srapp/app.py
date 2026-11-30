@@ -383,12 +383,14 @@ def project(name):
                 pass
         for t in targets:
             t["ours"] = influx.ours(t["url"], master_ip)
-        db_status, db_error = {}, None
+        db_status, db_error, all_dbs, db_usage = {}, None, [], {}
         try:
             db_status = influx.database_status(sorted({t["db"] for t in targets if t["ours"]}))
+            if can("admin"):
+                all_dbs, db_usage = influx.databases(), influx.usage()
         except influx.InfluxError as exc:
             db_error = str(exc)
-        ctx.update(targets=targets, db_status=db_status, db_error=db_error)
+        ctx.update(targets=targets, db_status=db_status, db_error=db_error, all_dbs=all_dbs, db_usage=db_usage)
     elif tab == "settings":
         from . import team
         ctx.update(ps=settings.project(name), crit=rpt.load_defaults(name), crit_info=team.profile_info(name),
@@ -433,13 +435,30 @@ def _safe_targets(name):
 @login_required("operator")
 def influx_create_db(name):
     _project_or_404(name)
-    db = (request.form.get("db") or "").strip()
+    f = request.form
+    db, action = (f.get("db") or "").strip(), f.get("action", "create")
     try:
-        influx.create_database(db)
-        flash(f"InfluxDB database {db} is ready.", "ok")
+        if action == "create":
+            influx.create_database(db)
+            flash(f"InfluxDB database {db} is ready.", "ok")
+        elif action in ("rename", "delete"):
+            if not can("admin"):
+                abort(403)
+            if action == "rename":
+                new = (f.get("new_db") or "").strip()
+                n = influx.rename_database(db, new)
+                flash(f"Database {db} renamed to {new} ({n:,} points copied, {db} deleted).", "ok")
+            else:
+                if (f.get("confirm") or "").strip() != db:
+                    raise influx.InfluxError(f"Type the database name ({db}) to confirm the deletion")
+                influx.drop_database(db)
+                flash(f"Database {db} deleted with all its metrics.", "ok")
+            app.logger.warning("influx %s %s by %s", action, db, g.user["username"])
+        else:
+            abort(400)
     except influx.InfluxError as exc:
         flash(str(exc), "error")
-    return redirect(url_for("project", name=name, tab="monitor"))
+    return redirect(url_for("project", name=name, tab="monitor", _anchor="influx-dbs"))
 
 
 @app.post("/p/<name>/tags")

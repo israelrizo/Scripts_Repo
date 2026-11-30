@@ -61,7 +61,7 @@ def _q(s):
     return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
-def query(db, q, open_tunnel=True):
+def query(db, q, open_tunnel=True, timeout=None):
     url = base_url(open_tunnel)
     params = {"q": q, "epoch": "ms"}
     if db:
@@ -75,7 +75,7 @@ def query(db, q, open_tunnel=True):
         token = base64.b64encode(f"{INFLUX_USER}:{INFLUX_PASSWORD}".encode()).decode()
         req.add_header("Authorization", f"Basic {token}")
     try:
-        with urllib.request.urlopen(req, timeout=INFLUX_TIMEOUT) as resp:
+        with urllib.request.urlopen(req, timeout=timeout or INFLUX_TIMEOUT) as resp:
             body = json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode(errors="replace")[:300]
@@ -127,6 +127,63 @@ def create_database(db):
         hint = (" — the InfluxDB user needs admin rights to create databases" if "authoriz" in str(exc).lower()
                 else "")
         raise InfluxError(f"Could not create database {db}: {exc}{hint}")
+
+
+PROTECTED = {"_internal"}
+
+
+def usage():
+    """{db: [projects whose tagged scripts write to it]} for every project of this repository."""
+    out = {}
+    for p in projects.list_projects():
+        try:
+            for t in project_targets(p["name"]):
+                out.setdefault(t["db"], set()).add(p["name"])
+        except projects.ProjectError:
+            continue
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def _guard(db, action):
+    _check(db)
+    if db in PROTECTED:
+        raise InfluxError(f"{db} belongs to InfluxDB itself and cannot be {action}")
+    users_ = usage().get(db)
+    if users_:
+        raise InfluxError(f"{db} is still used by the Backend Listener of {', '.join(users_)}: point those scripts "
+                          f"to the right database first, then it can be {action}")
+    if db not in databases():
+        raise InfluxError(f"Database {db} does not exist")
+
+
+def drop_database(db):
+    """DROP DATABASE: deletes every metric in it, there is no undo."""
+    _guard(db, "deleted")
+    query(None, f'DROP DATABASE "{db}"')
+
+
+def rename_database(old, new, log=lambda m: None):
+    """InfluxDB 1.x cannot rename: create `new`, copy every measurement of `old` into it (tags kept), and drop `old`
+    only when every copy succeeded. `new` may already exist (the data is added to it). Returns points copied."""
+    _check(new)
+    if old == new:
+        raise InfluxError("The new name is the same as the current one")
+    if new in PROTECTED:
+        raise InfluxError(f"{new} is reserved by InfluxDB")
+    _guard(old, "renamed")
+    create_database(new)
+    res = _first(query(old, "SHOW MEASUREMENTS"))
+    measurements = [v[0] for s in _series(res) for v in s.get("values", []) if v]
+    copied = 0
+    for m in measurements:
+        if not NAME_RE.match(m):
+            raise InfluxError(f"Unexpected measurement name {m!r}: nothing was deleted")
+        out = _first(query(old, f'SELECT * INTO "{new}".."{m}" FROM "{old}".."{m}" GROUP BY *', timeout=600))
+        n = sum(int(v[1] or 0) for s in _series(out) for v in s.get("values", []) if len(v) > 1)
+        copied += n
+        log(f"{m}: {n} points copied")
+    query(None, f'DROP DATABASE "{old}"')
+    return copied
 
 
 def database_status(dbs):
