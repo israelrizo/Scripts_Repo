@@ -209,7 +209,8 @@ def chart_series(meta, summary):
     out = {"source": "", "rt": [], "err": []}
     errors = []
     try:
-        targets = report.influx.listener_targets(projects.project_dir(meta["project"]) / meta["script"]) \
+        targets = report.influx.listener_targets(projects.project_dir(meta["project"]) / meta["script"],
+                                                 report.influx.meta_props(meta)) \
             if meta.get("script") else []
         if targets and meta.get("result_dir"):
             start, end = report._window(meta["project"], meta["result_dir"], meta if meta.get("started") else None)

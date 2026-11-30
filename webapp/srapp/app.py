@@ -413,7 +413,8 @@ def _grafana_links(name, results):
     apps = {}
     for t in projects.parse_tags(name):
         if t["exists"]:
-            tg = influx.listener_targets(projects.project_dir(name) / t["script"])
+            tg = influx.listener_targets(projects.project_dir(name) / t["script"],
+                                         influx.parse_props(t.get("extra_args") or ""))
             if tg:
                 apps[t["script"].rsplit("/", 1)[-1][:-4]] = tg[0]["application"]
     out = {}
@@ -686,7 +687,8 @@ def run_detail(run_id):
     targets = []
     if meta["kind"] == "test":
         try:
-            targets = influx.listener_targets(projects.project_dir(meta["project"]) / meta["script"])
+            targets = influx.listener_targets(projects.project_dir(meta["project"]) / meta["script"],
+                                              influx.meta_props(meta))
         except projects.ProjectError:
             targets = []
     verdict = ""
