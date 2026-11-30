@@ -5,12 +5,12 @@
 <div class="page-head">
   <div>
     <p class="sub">{% if run.kind == 'ops' %}<a href="{{ url_for('servers_page') }}">Servers</a> / jobs{% else %}<a href="{{ url_for('project', name=run.project) }}">{{ run.project }}</a> / executions{% endif %}</p>
-    <h1><code>{{ run.tag }}</code> <span class="badge {{ run.status }}" id="run-status" role="status" aria-live="polite">{{ run.status }}</span></h1>
+    <h1><code>{{ run.tag }}</code> <span class="badge {{ run.status }}" id="run-status" role="status" aria-live="polite">{{ tr(run.status) }}</span></h1>
     <p class="sub">{{ run.script or '' }} · by {{ run.email or run.user }} · started {{ run.started|dt }} · <span id="run-elapsed">{{ run|duration }}</span>
       {% if run.remote_hosts and run.kind == 'test' %} · distributed on <span class="mono">{{ run.remote_hosts|join(', ') }}</span>{% endif %}
       {% if run.props %} · <span class="mono">{{ run.props|join(' ') }}</span>{% endif %}
       {% if run.jira %} · <span class="chip">{{ run.jira }}</span>{% endif %}
-      {% if verdict %} · <span class="badge {{ 'finished' if verdict == 'SATISFACTORIA' else 'failed' }}">{{ verdict|lower }}</span>{% endif %}
+      {% if verdict %} · <span class="badge {{ 'finished' if verdict == 'SATISFACTORIA' else 'failed' }}">{{ tr(verdict|lower) }}</span>{% endif %}
       {% if run.source and run.source != 'web' %} · <span class="chip">{{ run.source.split(':')[0] }}</span>{% endif %}</p>
     {% if run.notes %}<p class="sub">📝 {{ run.notes }}</p>{% endif %}
   </div>

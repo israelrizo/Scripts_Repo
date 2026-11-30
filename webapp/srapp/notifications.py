@@ -1,0 +1,158 @@
+"""In-app notifications (the bell in the header).
+
+Sources, checked in the background while the app runs:
+  team_run  a test launched by another engineer is running on the Master (and when it ends); read from the
+            Master's slots through SSM every 90 s, only while the Master is up
+  repo      the scripts repository of this computer is behind Bitbucket (origin) or has commits not pushed;
+            origin is fetched every 30 min
+
+Texts are stored in English and translated when shown (i18n message patterns). Each user chooses which kinds
+they get (Account → Notifications); read state is per user.
+"""
+import json
+import threading
+import time
+import uuid
+
+from .config import Config
+
+KINDS = {"team_run": "Tests launched by other engineers", "repo": "Scripts repository not up to date"}
+MAX_ITEMS = 150
+TEAM_EVERY = 90
+REPO_EVERY = 30 * 60
+_lock = threading.Lock()
+_thread = None
+_state = {"active": None, "repo_at": 0.0}
+
+
+def _path():
+    return Config.INSTANCE_DIR / "notifications.json"
+
+
+def _load():
+    try:
+        return json.loads(_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"items": []}
+
+
+def _save(data):
+    _path().parent.mkdir(parents=True, exist_ok=True)
+    tmp = _path().with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(_path())
+
+
+def add(kind, key, title, body="", url="", level="info"):
+    """Store a notification once per key; returns it (None when the key was already notified)."""
+    with _lock:
+        data = _load()
+        if any(i.get("key") == key for i in data["items"]):
+            return None
+        item = {"id": uuid.uuid4().hex[:12], "kind": kind, "key": key, "title": title, "body": body, "url": url,
+                "level": level, "created": time.time(), "read_by": []}
+        data["items"] = ([item] + data["items"])[:MAX_ITEMS]
+        _save(data)
+        return item
+
+
+def prefs(username):
+    from . import users
+    p = (users.get(username) or {}).get("notify") or {}
+    return {**{k: True for k in KINDS}, "desktop": False, **p}
+
+
+def for_user(username, limit=30):
+    p = prefs(username)
+    items = [i for i in _load()["items"] if p.get(i["kind"], True)]
+    unread = sum(1 for i in items if username not in i.get("read_by", []))
+    return items[:limit], unread
+
+
+def mark_read(username, ids=None):
+    with _lock:
+        data = _load()
+        for i in data["items"]:
+            if (ids is None or i["id"] in ids) and username not in i["read_by"]:
+                i["read_by"].append(username)
+        _save(data)
+
+
+# --------------------------------------------------------------------------- sources
+def check_team_runs():
+    """New / finished tests of other engineers on the Master."""
+    from . import aws, remote_run, runner, settings
+    if not settings.aws_mode():
+        return
+    master = aws.cfg().get("master")
+    if not master:
+        return
+    inst = next((i for i in aws.instances(max_age=60) if i["id"] == master), None)
+    if not inst or inst["state"] != "running" or not inst["ssm"]:
+        _state["active"] = {}
+        return
+    current = {a["run"]: a for a in remote_run.master_active() if not runner.get(a["run"])}   # not launched here
+    before = _state["active"] or {}
+    for run, a in current.items():
+        if run not in before:   # notified once per run (the key), also for runs found right after start-up
+            add("team_run", f"run:{run}",
+                f"{a['user']} started {a['tag']} on {a['project'] or '?'}"
+                + (" using the Slaves" if a["distributed"] else ""),
+                "A test of another engineer is running on the Master.", "/servers")
+    for run, a in before.items():
+        if run not in current:
+            add("team_run", f"end:{run}", f"{a['user']}'s test {a['tag']} on {a['project'] or '?'} ended",
+                "The Master has a free slot again.", "/runs?scope=team")
+    _state["active"] = current
+
+
+def check_repo():
+    """Behind origin (Bitbucket) or with local commits not pushed."""
+    from . import gitops
+    try:
+        br = gitops.branch()
+        if not br or br == "HEAD":
+            return
+        gitops._git("fetch", "--quiet", "origin", br, timeout=90)
+        remote = gitops.head_sha(f"origin/{br}")
+        behind, ahead = map(int, gitops._git("rev-list", "--left-right", "--count", f"origin/{br}...HEAD").split())
+    except Exception:  # noqa: BLE001 - offline, no remote, no git: nothing to say
+        return
+    if behind:
+        add("repo", f"behind:{remote}",
+            f"The scripts repository is {behind} commit(s) behind Bitbucket (origin/{br})",
+            "Pull on the Git page to get the team's latest scripts and tags before running or committing.", "/git",
+            "warn")
+    if ahead:
+        local = gitops.head_sha()
+        add("repo", f"ahead:{local}", f"{ahead} commit(s) of this computer are not pushed to Bitbucket",
+            "Push them on the Git page so the team and the servers get them.", "/git", "warn")
+
+
+def tick():
+    now = time.time()
+    try:
+        check_team_runs()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[notifications/team] {exc}", flush=True)
+    if now - _state["repo_at"] > REPO_EVERY:
+        _state["repo_at"] = now
+        try:
+            check_repo()
+        except Exception as exc:  # noqa: BLE001
+            print(f"[notifications/repo] {exc}", flush=True)
+
+
+def start_background():
+    global _thread
+    if _thread and _thread.is_alive():
+        return
+
+    def loop():
+        time.sleep(15)
+        while True:
+            tick()
+            time.sleep(TEAM_EVERY)
+
+    _thread = threading.Thread(target=loop, name="notifications", daemon=True)
+    _thread.start()

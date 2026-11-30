@@ -1,0 +1,20 @@
+{
+"running": "en curso", "finished": "terminada", "failed": "fallida", "stopped": "detenida", "stopping": "deteniendo",
+"starting": "iniciando", "interrupted": "interrumpida", "incomplete": "incompleta", "up": "arriba", "down": "abajo",
+"AWS session expired": "Sesión de AWS vencida", "AWS error": "Error de AWS", "Servers": "Servidores",
+"A comment with the results is added when the run ends.": "Al terminar se agrega un comentario con los resultados.",
+"Looking up {0}…": "Buscando {0}…",
+"{0}/{1} test slots in use on the Master (one per project):": "{0}/{1} lugares para pruebas ocupados en el Master (uno por proyecto):",
+"using the Slaves": "usando los Slaves", "run": "ejecución",
+"The Master is free: 0/{0} test slots in use.": "El Master está libre: 0/{0} lugares para pruebas ocupados.",
+"The Master is not running.": "El Master no está encendido.",
+"Servers: {0}/{1} running.": "Servidores: {0}/{1} encendidos.",
+"Automatic shutdown at {0} (in {1} h {2} min)": "Apagado automático a las {0} (en {1} h {2} min)",
+"a long test will be cut.": "una prueba larga se cortará.",
+"Asking the Master…": "Preguntando al Master…", "on this computer": "en este equipo", "Fetch": "Traer",
+"No results on the Master for this project.": "No hay resultados en el Master para este proyecto.",
+"Loading…": "Cargando…", "No APM data for this window.": "Sin datos de APM para esta ventana.",
+"No matching tag": "Ningún tag coincide", "Open ↗": "Abrir ↗",
+"Notifications": "Notificaciones", "No notifications.": "Sin notificaciones.", "Mark all as read": "Marcar todo como leído",
+"Desktop alerts enabled.": "Alertas de escritorio activadas."
+}

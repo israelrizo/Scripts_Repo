@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ current_lang() }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}JMeter Control Center{% endblock %} · Control Center</title>
+  <title>{{ tr(self.title()) }} · Control Center</title>
+  {% if false %}{% block title %}JMeter Control Center{% endblock %}{% endif %}
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   {% block head %}{% endblock %}
@@ -38,14 +39,24 @@
   <button type="button" class="btn sm primary quick-btn" id="quick-open" aria-keyshortcuts="Control+K Meta+K" title="Quick run (Ctrl+K)">▶ Quick run <kbd>Ctrl K</kbd></button>
   <div class="user">
     <a href="{{ url_for('confluence_settings') }}" title="My Confluence / Jira / Bitbucket connection">Atlassian</a>
-    <a href="{{ url_for('account') }}">{{ me.username }}</a> <span class="chip">{{ me.role }}</span>
+    <form method="post" action="{{ url_for('account') }}" class="lang-switch"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lang"><input type="hidden" name="next" value="{{ request.full_path }}">
+      {% for code in LANGS %}<button class="linkbtn {{ 'active' if current_lang() == code }}" name="lang" value="{{ code }}" aria-pressed="{{ 'true' if current_lang() == code else 'false' }}" title="{{ LANGS[code] }}">{{ code|upper }}</button>{% endfor %}</form>
+    <div class="notif">
+      <button type="button" class="linkbtn notif-btn" id="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notifications">🔔<span class="notif-count" id="notif-count" hidden></span></button>
+      <div class="notif-panel" id="notif-panel" role="region" aria-label="Notifications" hidden>
+        <div class="notif-head"><b>Notifications</b><button type="button" class="linkbtn" id="notif-read">Mark all as read</button></div>
+        <ul id="notif-list"><li class="muted">Loading…</li></ul>
+        <a class="hint" href="{{ url_for('account', _anchor='notify-prefs') }}">Notification preferences</a>
+      </div>
+    </div>
+    <a href="{{ url_for('account') }}">{{ me.username }}</a> <span class="chip">{{ tr(me.role) }}</span>
     <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn">Sign out</button></form>
   </div>
 </header>
 {% endif %}
 <main id="main" tabindex="-1">
   {% with msgs = get_flashed_messages(with_categories=true) %}
-    {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}" role="{{ 'alert' if cat == 'error' else 'status' }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}" role="{{ 'alert' if cat == 'error' else 'status' }}">{{ tr(m) }}</div>{% endfor %}</div>{% endif %}
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
@@ -70,6 +81,7 @@
   </div>
 </dialog>
 {% endif %}
+<script type="application/json" id="i18n">{{ js_i18n()|tojson }}</script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>

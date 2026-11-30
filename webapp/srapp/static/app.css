@@ -217,3 +217,22 @@ dialog.quick input[type=search] { font-size: 16px; padding: 11px 12px; }
 /* version footer */
 .app-footer { max-width: 1320px; margin: -40px auto 0; padding: 12px 20px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .app-footer .update { color: var(--warn); font-weight: 600; }
+
+/* language switch (header) */
+.lang-switch { display: inline-flex; gap: 2px; margin: 0; }
+.lang-switch .linkbtn { font-size: 12px; padding: 2px 5px; border-radius: 6px; opacity: .65; }
+.lang-switch .linkbtn.active { opacity: 1; font-weight: 700; background: var(--panel-2); }
+
+/* notifications (header bell) */
+.notif { position: relative; display: inline-block; }
+.notif-btn { font-size: 16px; position: relative; padding: 2px 6px; }
+.notif-count { position: absolute; top: -4px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--err); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
+.notif-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.25); z-index: 50; padding: 10px 12px; color: var(--text); text-align: left; }
+.notif-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.notif-panel ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.notif-panel, .notif-panel * { white-space: normal; }
+.notif-panel li { overflow-wrap: anywhere; padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.notif-panel li.unread { border-left: 3px solid var(--accent); }
+.notif-panel li.warn.unread { border-left-color: var(--warn); }
+.notif-panel li a { color: var(--text); display: block; }
+.notif-panel li .when { color: var(--muted); font-size: 11px; }

@@ -51,6 +51,24 @@
   </form>
 
   <form class="panel" method="post">
+    {{ csrf() }}<input type="hidden" name="action" value="lang">
+    <h2>Language</h2>
+    <div class="field"><label for="lang">Interface language</label>
+      <select id="lang" name="lang">{% for code, label in LANGS.items() %}<option value="{{ code }}" {{ 'selected' if current_lang() == code }}>{{ label }}</option>{% endfor %}</select>
+      <div class="hint">Menus, pages and messages of the Control Center. Reports, e-mails and Jira bugs keep their own language.</div></div>
+    <button class="btn">Save language</button>
+  </form>
+
+  <form class="panel" method="post" id="notify-prefs">
+    {{ csrf() }}<input type="hidden" name="action" value="notify">
+    <h2>Notifications</h2>
+    <p class="hint">Shown in the bell at the top of every page while the app is running.</p>
+    {% for k, label in notify_kinds.items() %}<label class="check"><input type="checkbox" name="{{ k }}" value="1" {{ 'checked' if notify[k] }}> {{ tr(label) }}</label>{% endfor %}
+    <label class="check field"><input type="checkbox" name="desktop" value="1" id="notify-desktop" {{ 'checked' if notify.desktop }}> Also show desktop alerts (the browser asks for permission)</label>
+    <button class="btn">Save notifications</button>
+  </form>
+
+  <form class="panel" method="post">
     {{ csrf() }}<input type="hidden" name="action" value="drive">
     <h2>Google Drive</h2>
     <div class="field"><label for="drive_path">My Drive folder on this computer</label>
