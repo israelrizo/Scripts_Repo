@@ -61,6 +61,7 @@ def detect():
 
 # --------------------------------------------------------------------------- Windows: JMETER_HOME, PATH, .jmx
 JMX_PROGID = "JMeterControlCenter.jmx"
+EARLY_EXIT_S = 4
 
 
 def _reg_get(key, name):
@@ -140,15 +141,43 @@ def ensure_windows_env(exe):
     return changes
 
 
-def java_problem():
-    """jmeter.bat needs java.exe on the PATH or JAVA_HOME; say so plainly instead of a silent failure."""
+def java_exe(gui=True):
+    """java(w).exe that jmeter.bat would use: JAVA_HOME first, then the PATH (Windows only)."""
     if os.name != "nt":
         return None
-    jh = os.environ.get("JAVA_HOME", "")
-    if (jh and (Path(jh) / "bin" / "java.exe").is_file()) or shutil.which("java"):
+    names = ("javaw.exe", "java.exe") if gui else ("java.exe",)
+    jh = os.environ.get("JAVA_HOME", "").strip().strip('"')
+    for n in names:
+        if jh and (Path(jh) / "bin" / n).is_file():
+            return str(Path(jh) / "bin" / n)
+    for n in names:
+        w = shutil.which(n)
+        if w:
+            return w
+    return None
+
+
+def java_problem():
+    """jmeter.bat needs java.exe on the PATH or JAVA_HOME; say so plainly instead of a silent failure."""
+    if os.name != "nt" or java_exe():
         return None
     return ("Java was not found on this computer (no java.exe on the PATH and no JAVA_HOME). Install Java 8+ "
             "(17 recommended) or set JAVA_HOME, then try again.")
+
+
+HEAP = ["-Xms1g", "-Xmx1g", "-XX:MaxMetaspaceSize=256m"]
+
+
+def _windows_command(exe, jmx_args, log_dir):
+    """Start the JMeter GUI on Windows without jmeter.bat: run in the background (no console) the batch file
+    opens and closes, and some corporate policies block batch files started by other programs. Same thing
+    jmeter.bat does: javaw -jar bin/ApacheJMeter.jar, from the bin folder."""
+    bin_dir = Path(exe).resolve().parent
+    jar = bin_dir / "ApacheJMeter.jar"
+    java = java_exe()
+    if not jar.is_file() or not java:
+        return [exe, *jmx_args], None
+    return [java, *HEAP, "-jar", str(jar), "-j", str(log_dir / "jmeter.log"), *jmx_args], str(bin_dir)
 
 
 def open_script(username, project, script, extra_args=""):
@@ -165,20 +194,39 @@ def open_script(username, project, script, extra_args=""):
     jmx = projects.safe_path(project, script)
     if jmx.suffix != ".jmx" or not jmx.is_file():
         raise GuiError("Script not found")
-    args = [exe, "-t", str(jmx), f"-Jdata_dir={(base / 'data').as_posix()}"]
-    args += [a for a in projects.validate_prop_args(extra_args)]
+    jmx_args = ["-t", str(jmx), f"-Jdata_dir={(base / 'data').as_posix()}"]
+    jmx_args += [a for a in projects.validate_prop_args(extra_args)]
     log_dir = Config.INSTANCE_DIR / "gui"
     log_dir.mkdir(parents=True, exist_ok=True)
-    log = open(log_dir / "jmeter-gui.log", "ab")
+    log_file = log_dir / "jmeter-gui.log"
+    start = log_file.stat().st_size if log_file.exists() else 0
+    log = open(log_file, "ab")
     try:
         if os.name == "nt":
+            args, cwd = _windows_command(exe, jmx_args, log_dir)
             flags = subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "DETACHED_PROCESS", 0)
             env = dict(os.environ, JMETER_HOME=str(Path(exe).resolve().parent.parent))
-            subprocess.Popen(args, cwd=str(base), stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                             creationflags=flags, env=env)
+            proc = subprocess.Popen(args, cwd=cwd or str(base), stdout=log, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, creationflags=flags, env=env)
         else:
-            subprocess.Popen(args, cwd=str(base), stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                             start_new_session=True)
+            proc = subprocess.Popen([exe, *jmx_args], cwd=str(base), stdout=log, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, start_new_session=True)
     except OSError as exc:
         raise GuiError(f"Could not start JMeter: {exc}")
+    finally:
+        log.close()
+    try:   # a JMeter that dies right away (bad Java, blocked, broken install) must not fail silently
+        rc = proc.wait(timeout=EARLY_EXIT_S)
+    except subprocess.TimeoutExpired:
+        return exe
+    if rc != 0:
+        try:
+            with open(log_file, "rb") as fh:
+                fh.seek(start)
+                tail = fh.read().decode("utf-8", "replace").strip().splitlines()[-6:]
+        except OSError:
+            tail = []
+        raise GuiError(f"JMeter closed right after starting (exit {rc})"
+                       + (": " + " · ".join(tail)[-500:] if tail else "")
+                       + f". Full output in {log_file}.")
     return exe
