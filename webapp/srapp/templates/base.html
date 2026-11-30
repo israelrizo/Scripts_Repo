@@ -49,6 +49,15 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
+{% if me %}{% set v = app_version() %}
+<footer class="app-footer" aria-label="Version">
+  {% if v.available %}
+    JMeter Control Center · version <b>{{ v.running.date }}</b> · <span class="mono">{{ v.running.sha }}</span>{% if v.branch %} ({{ v.branch }}){% endif %}{% if v.dirty %} · <span title="webapp files changed on this computer and not committed">local changes</span>{% endif %}
+    {% if v.restart %}<span class="update" role="status">⟳ Updated to {{ v.date }} · {{ v.sha }}: restart the app to use it</span>
+    {% elif v.behind %}<span class="update" role="status">⬆ New version available ({{ v.behind }} change{{ 's' if v.behind != 1 }}) · <a href="{{ url_for('git_page') }}">update on the Git page (Pull)</a>, then restart the app</span>{% endif %}
+  {% else %}JMeter Control Center · version unknown (not a git checkout){% endif %}
+</footer>
+{% endif %}
 {% if me %}
 <dialog id="dlg-quick" aria-labelledby="quick-title" class="quick">
   <div class="dlg-head" id="quick-title">Quick run</div>
