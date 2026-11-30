@@ -138,7 +138,8 @@ def usage():
     for p in projects.list_projects():
         try:
             for t in project_targets(p["name"]):
-                out.setdefault(t["db"], set()).add(p["name"])
+                if t["valid"]:
+                    out.setdefault(t["db"], set()).add(p["name"])
         except projects.ProjectError:
             continue
     return {k: sorted(v) for k, v in out.items()}
@@ -347,6 +348,40 @@ def listener_targets(jmx: Path, props=None):
     return out
 
 
+def listener_report(project):
+    """Why the tagged scripts of a project show no InfluxDB target: [{script, listener, reason}] per Backend
+    Listener that was skipped, or per script that has none (shown by the Live monitor tab)."""
+    base = projects.project_dir(project)
+    out, seen = [], set()
+    for t in projects.parse_tags(project):
+        if t["script"] in seen:
+            continue
+        seen.add(t["script"])
+        if not t["exists"]:
+            out.append({"script": t["script"], "listener": "", "reason": "the script file of the tag does not exist"})
+            continue
+        try:
+            tree = ET.parse(str(base / t["script"]))
+        except Exception as exc:  # noqa: BLE001
+            out.append({"script": t["script"], "listener": "", "reason": f"the JMX cannot be read ({exc})"})
+            continue
+        found = False
+        for bl in tree.iter("BackendListener"):
+            found = True
+            cls = (bl.find("./stringProp[@name='classname']") is not None
+                   and bl.find("./stringProp[@name='classname']").text) or ""
+            name = bl.get("testname") or "Backend Listener"
+            if bl.get("enabled") == "false":
+                out.append({"script": t["script"], "listener": name, "reason": "disabled"})
+            elif "influxdb" not in cls.lower():
+                out.append({"script": t["script"], "listener": name,
+                            "reason": f"its implementation is {cls.rsplit('.', 1)[-1] or 'empty'}, not "
+                                      "InfluxdbBackendListenerClient"})
+        if not found:
+            out.append({"script": t["script"], "listener": "", "reason": "no Backend Listener in this file"})
+    return out
+
+
 def project_targets(project):
     base = projects.project_dir(project)
     seen, out = set(), []
@@ -354,10 +389,14 @@ def project_targets(project):
         if not t["exists"]:
             continue
         for tgt in listener_targets(base / t["script"], parse_props(t.get("extra_args") or "")):
-            key = (tgt["db"], tgt["application"])
-            if key not in seen and NAME_RE.match(tgt["db"] or "") and NAME_RE.match(tgt["application"] or ""):
-                seen.add(key)
-                out.append(tgt)
+            key = (tgt["db"], tgt["application"], tgt["raw_url"])
+            if key in seen:
+                continue
+            seen.add(key)
+            # listed even when the database cannot be told, so the page says why instead of "no listener found"
+            tgt["valid"] = bool(NAME_RE.match(tgt["db"] or "") and NAME_RE.match(tgt["application"] or ""))
+            tgt["script"] = t["script"]
+            out.append(tgt)
     return out
 
 

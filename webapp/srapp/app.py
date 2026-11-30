@@ -373,7 +373,7 @@ def project(name):
     elif tab == "runs":
         ctx.update(runs=runner.list_runs(project=name))
     elif tab == "monitor":
-        targets = _safe_targets(name)
+        targets = _safe_targets(name, all_rows=True)
         master_ip = ""
         if settings.aws_mode():
             try:
@@ -385,12 +385,17 @@ def project(name):
             t["ours"] = influx.ours(t["url"], master_ip)
         db_status, db_error, all_dbs, db_usage = {}, None, [], {}
         try:
-            db_status = influx.database_status(sorted({t["db"] for t in targets if t["ours"]}))
+            db_status = influx.database_status(sorted({t["db"] for t in targets if t["ours"] and t["valid"]}))
             if can("admin"):
                 all_dbs, db_usage = influx.databases(), influx.usage()
         except influx.InfluxError as exc:
             db_error = str(exc)
-        ctx.update(targets=targets, db_status=db_status, db_error=db_error, all_dbs=all_dbs, db_usage=db_usage)
+        try:
+            skipped = influx.listener_report(name)
+        except projects.ProjectError:
+            skipped = []
+        ctx.update(targets=targets, db_status=db_status, db_error=db_error, all_dbs=all_dbs, db_usage=db_usage,
+                   skipped=skipped)
     elif tab == "settings":
         from . import team
         ctx.update(ps=settings.project(name), crit=rpt.load_defaults(name), crit_info=team.profile_info(name),
@@ -425,9 +430,10 @@ def _grafana_links(name, results):
     return out
 
 
-def _safe_targets(name):
+def _safe_targets(name, all_rows=False):
     try:
-        return influx.project_targets(name)
+        rows = influx.project_targets(name)
+        return rows if all_rows else [t for t in rows if t["valid"]]
     except projects.ProjectError:
         return []
 
