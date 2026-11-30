@@ -48,7 +48,8 @@ def run_summary(meta):
         "newrelic": _nr_rows(meta.get("newrelic")),
     }
     try:
-        targets = rpt.influx.listener_targets(projects.project_dir(project) / meta["script"]) if meta.get("script") else []
+        targets = rpt.influx.listener_targets(projects.project_dir(project) / meta["script"],
+                                              rpt.influx.meta_props(meta)) if meta.get("script") else []
     except projects.ProjectError:
         targets = []
     app = targets[0]["application"] if targets else None

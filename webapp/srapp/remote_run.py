@@ -151,7 +151,9 @@ def _ensure_influx(meta, master, L):
     try:
         ip = next((i["private_ip"] for i in aws.instances() if i["id"] == master), "")
         jmx = projects.project_dir(meta["project"]) / meta["script"]
-        influx.ensure_for_script(jmx, L, ip)
+        props = influx.meta_props(meta)
+        props.update(influx.parse_props(meta.get("props") or []))
+        influx.ensure_for_script(jmx, L, ip, props)
     except Exception as exc:  # noqa: BLE001 - metrics are optional, the test still runs
         L(f"WARNING influx: could not check the databases ({exc}); create them in project → Live monitor if the "
           "charts stay empty")

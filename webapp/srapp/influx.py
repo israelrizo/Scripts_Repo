@@ -138,7 +138,8 @@ def usage():
     for p in projects.list_projects():
         try:
             for t in project_targets(p["name"]):
-                out.setdefault(t["db"], set()).add(p["name"])
+                if t["valid"]:
+                    out.setdefault(t["db"], set()).add(p["name"])
         except projects.ProjectError:
             continue
     return {k: sorted(v) for k, v in out.items()}
@@ -208,10 +209,14 @@ def ours(url, master_ip=""):
     return host in {"localhost", "127.0.0.1", _host_of(INFLUX_URL)} | ({master_ip.lower()} if master_ip else set())
 
 
-def ensure_for_script(jmx, log, master_ip=""):
+def ensure_for_script(jmx, log, master_ip="", props=None):
     """Before a run: create the databases the script's Backend Listeners write to when they are missing.
     Returns the list of databases created."""
-    targets = [t for t in listener_targets(jmx) if NAME_RE.match(t["db"] or "")]
+    every = listener_targets(jmx, props)
+    for t in every:
+        if not NAME_RE.match(t["db"] or ""):
+            log(f"influx: could not tell the database of influxdbUrl {t['raw_url']} (resolved: {t['url']}): not checked")
+    targets = [t for t in every if NAME_RE.match(t["db"] or "")]
     mine = sorted({t["db"] for t in targets if ours(t["url"], master_ip)})
     for t in targets:
         if t["db"] not in mine:
@@ -243,13 +248,82 @@ def _check(*names):
 
 
 # --------------------------------------------------------------------------- JMX discovery
-def listener_targets(jmx: Path):
-    """Return [{db, application, url}] for each enabled InfluxDB Backend Listener of a JMX."""
+PROP_ARG = re.compile(r"^-[JG]([A-Za-z0-9_.\-]+)=(.*)$")
+P_FUNC = re.compile(r"\$\{__(P|property)\(([^()]*)\)\}")
+VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_.\-]*)\}")
+
+
+def parse_props(args):
+    """['-Jinflux_url=http://…', '-Gapp=X', …] (or one string) -> {name: value}; later ones win."""
+    if isinstance(args, str):
+        args = args.split()
+    out = {}
+    for a in args or []:
+        m = PROP_ARG.match(a.strip())
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def meta_props(meta):
+    """JMeter properties a run used: the tag's EXTRA_ARGS, then the run's own -J/-G (run_by_tag.sh order)."""
+    t = {}
+    try:
+        t = projects.get_tag(meta.get("project", ""), meta.get("tag", "")) or {}
+    except projects.ProjectError:
+        pass
+    return parse_props((t.get("extra_args") or "").split() + list(meta.get("props") or []))
+
+
+def _variables(tree):
+    """User Defined Variables of the plan (Test Plan + enabled 'User Defined Variables' elements)."""
+    out = {}
+    for el in tree.iter():
+        if el.tag == "Arguments" and el.get("enabled") == "false":
+            continue
+        if el.tag != "Arguments" and el.get("name") != "TestPlan.user_defined_variables":
+            continue
+        for arg in el.iter("elementProp"):
+            n = arg.find("./stringProp[@name='Argument.name']")
+            v = arg.find("./stringProp[@name='Argument.value']")
+            if n is not None and n.text and v is not None:
+                out.setdefault(n.text.strip(), (v.text or "").strip())
+    return out
+
+
+def resolve(value, props=None, variables=None):
+    """Resolve what JMeter would at run time: ${__P(name,default)}, ${__property(name,var,default)} with the
+    -J/-G properties of the run (else the default), and ${VAR} from the User Defined Variables."""
+    props, variables = props or {}, variables or {}
+
+    def func(m):
+        parts = [x.strip() for x in m.group(2).split(",")]
+        name = parts[0]
+        if m.group(1) == "P":
+            default = ",".join(parts[1:]) if len(parts) > 1 else "1"
+        else:
+            default = ",".join(parts[2:]) if len(parts) > 2 else ""
+        return props.get(name, default)
+
+    for _ in range(6):   # nested: ${__P(influx_url,${INFLUX})}, variables built from properties...
+        new = P_FUNC.sub(func, VAR.sub(lambda m: variables.get(m.group(1), m.group(0)), value))
+        if new == value:
+            break
+        value = new
+    return value
+
+
+def listener_targets(jmx: Path, props=None):
+    """Return [{db, application, url, …}] for each enabled InfluxDB Backend Listener of a JMX, with ${…} resolved
+    like JMeter does (props: the run's -J/-G properties, see meta_props / parse_props). `raw_url` keeps the text
+    of the script and `unresolved` flags values that still depend on something only known at run time."""
     out = []
     try:
         tree = ET.parse(str(jmx))
     except Exception:  # noqa: BLE001 - malformed/hostile XML just means "no listener found"
         return out
+    props = props or {}
+    variables = _variables(tree)
     for bl in tree.iter("BackendListener"):
         if bl.get("enabled") == "false":
             continue
@@ -262,12 +336,49 @@ def listener_targets(jmx: Path):
             val = el.find("./stringProp[@name='Argument.value']")
             if name is not None and val is not None:
                 args[name.text] = (val.text or "").strip()
-        url = args.get("influxdbUrl", "")
-        db = urllib.parse.parse_qs(urllib.parse.urlparse(url).query).get("db", [""])[0]
-        out.append({"db": db, "application": args.get("application", ""), "url": url,
-                    "measurement": args.get("measurement", "jmeter") or "jmeter",
+        raw_url = args.get("influxdbUrl", "")
+        url = resolve(raw_url, props, variables)
+        app = resolve(args.get("application", ""), props, variables)
+        db = urllib.parse.parse_qs(urllib.parse.urlparse(url).query).get("db", [""])[0].strip()
+        out.append({"db": db, "application": app, "url": url, "raw_url": raw_url,
+                    "measurement": resolve(args.get("measurement", "jmeter"), props, variables) or "jmeter",
                     "localhost": "localhost" in url or "127.0.0.1" in url,
-                    "host_tag": any(k.startswith("TAG_") for k in args)})
+                    "host_tag": any(k.startswith("TAG_") for k in args),
+                    "unresolved": "${" in url or "${" in app})
+    return out
+
+
+def listener_report(project):
+    """Why the tagged scripts of a project show no InfluxDB target: [{script, listener, reason}] per Backend
+    Listener that was skipped, or per script that has none (shown by the Live monitor tab)."""
+    base = projects.project_dir(project)
+    out, seen = [], set()
+    for t in projects.parse_tags(project):
+        if t["script"] in seen:
+            continue
+        seen.add(t["script"])
+        if not t["exists"]:
+            out.append({"script": t["script"], "listener": "", "reason": "the script file of the tag does not exist"})
+            continue
+        try:
+            tree = ET.parse(str(base / t["script"]))
+        except Exception as exc:  # noqa: BLE001
+            out.append({"script": t["script"], "listener": "", "reason": f"the JMX cannot be read ({exc})"})
+            continue
+        found = False
+        for bl in tree.iter("BackendListener"):
+            found = True
+            cls = (bl.find("./stringProp[@name='classname']") is not None
+                   and bl.find("./stringProp[@name='classname']").text) or ""
+            name = bl.get("testname") or "Backend Listener"
+            if bl.get("enabled") == "false":
+                out.append({"script": t["script"], "listener": name, "reason": "disabled"})
+            elif "influxdb" not in cls.lower():
+                out.append({"script": t["script"], "listener": name,
+                            "reason": f"its implementation is {cls.rsplit('.', 1)[-1] or 'empty'}, not "
+                                      "InfluxdbBackendListenerClient"})
+        if not found:
+            out.append({"script": t["script"], "listener": "", "reason": "no Backend Listener in this file"})
     return out
 
 
@@ -277,11 +388,15 @@ def project_targets(project):
     for t in projects.parse_tags(project):
         if not t["exists"]:
             continue
-        for tgt in listener_targets(base / t["script"]):
-            key = (tgt["db"], tgt["application"])
-            if key not in seen and NAME_RE.match(tgt["db"] or "") and NAME_RE.match(tgt["application"] or ""):
-                seen.add(key)
-                out.append(tgt)
+        for tgt in listener_targets(base / t["script"], parse_props(t.get("extra_args") or "")):
+            key = (tgt["db"], tgt["application"], tgt["raw_url"])
+            if key in seen:
+                continue
+            seen.add(key)
+            # listed even when the database cannot be told, so the page says why instead of "no listener found"
+            tgt["valid"] = bool(NAME_RE.match(tgt["db"] or "") and NAME_RE.match(tgt["application"] or ""))
+            tgt["script"] = t["script"]
+            out.append(tgt)
     return out
 
 

@@ -249,7 +249,8 @@ def gather(project, run_name):
     if not raw:
         raise ReportError("This execution has no html_report/statistics.json (did JMeter finish?)")
     start, end = _window(project, run_name, meta)
-    targets = influx.listener_targets(projects.project_dir(project) / script) if script else []
+    targets = influx.listener_targets(projects.project_dir(project) / script,
+                                      influx.meta_props(meta) if meta else None) if script else []
     targets = [t for t in targets if influx.NAME_RE.match(t["db"] or "") and influx.NAME_RE.match(t["application"] or "")]
     live, live_error = None, None
     if targets:
