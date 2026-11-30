@@ -199,5 +199,9 @@ def user_by_token(token):
     return None
 
 
+def set_drive_path(username, path):
+    _update(username, lambda u: u.__setitem__("drive_path", (path or "").strip()[:400]))
+
+
 def set_jmeter_path(username, path):
     _update(username, lambda u: u.__setitem__("jmeter_path", (path or "").strip()[:400]))

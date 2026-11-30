@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Dashboard{% endblock %}
+{% macro delta(cur, prev) %}{% set d = (cur - prev)|round(1) %}<span class="muted" style="font-size:12px">{% if d > 0 %}▲ {{ d|abs }}{% elif d < 0 %}▼ {{ d|abs }}{% else %}={% endif %} vs previous week</span>{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dashboard</h1>
+    <p class="sub">Week {{ w.label }} (Monday to Sunday) · {% if aws_mode %}every engineer, from the team history on the Master{% else %}runs launched from this computer{% endif %}. A project is <b>active</b> when it has at least one execution in the week.</p></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('team_dashboard', week=prev_week) }}" aria-label="Previous week">← Previous week</a>
+    {% if next_week %}<a class="btn" href="{{ url_for('team_dashboard', week=next_week) }}" aria-label="Next week">Next week →</a>
+    <a class="btn" href="{{ url_for('team_dashboard') }}">This week</a>{% endif %}
+  </div>
+</div>
+
+{% set s = w.summary %}{% set p = w.previous %}
+<div class="grid kpis">
+  <div class="kpi"><div class="label">Executions</div><div class="value">{{ s.runs }}</div>{{ delta(s.runs, p.runs) }}</div>
+  <div class="kpi"><div class="label">Engineers</div><div class="value">{{ s.engineers }}</div>{{ delta(s.engineers, p.engineers) }}</div>
+  <div class="kpi"><div class="label">Active projects</div><div class="value">{{ w.active_projects|length }} <span class="muted" style="font-size:14px">/ {{ w.projects|length }}</span></div>{{ delta(s.projects, p.projects) }}</div>
+  <div class="kpi"><div class="label">Hours of testing</div><div class="value">{{ s.hours }}</div>{{ delta(s.hours, p.hours) }}</div>
+  <div class="kpi good"><div class="label">Satisfactory</div><div class="value">{{ s.satisfactory }}</div></div>
+  <div class="kpi {{ 'bad' if s.unsatisfactory }}"><div class="label">Unsatisfactory</div><div class="value">{{ s.unsatisfactory }}</div></div>
+  <div class="kpi {{ 'bad' if s.failed }}"><div class="label">Failed / interrupted</div><div class="value">{{ s.failed }}</div></div>
+</div>
+
+<div class="grid two mt">
+  <div class="panel">
+    <h2>Executions per day</h2>
+    {% set top = (w.daily|map(attribute='runs')|max) or 1 %}
+    <div role="img" aria-label="Executions per day: {% for d in w.daily %}{{ d.day }} {{ d.runs }}{{ ', ' if not loop.last }}{% endfor %}" style="display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px">
+      {% for d in w.daily %}
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+        <b style="font-size:12px">{{ d.runs or '' }}</b>
+        <div style="width:100%;max-width:46px;height:{{ (d.runs / top * 120)|round|int }}px;min-height:{{ 2 if d.runs else 1 }}px;background:{{ 'var(--accent)' if d.runs else 'var(--border)' }};border-radius:4px 4px 0 0"></div>
+        <span class="muted" style="font-size:12px;margin-top:4px">{{ d.day }}</span><span class="muted" style="font-size:11px">{{ d.date }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Who ran what</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Engineer</th><th class="num">Runs</th><th>Projects</th><th>Tests (tags)</th><th class="num">Hours</th></tr></thead>
+      <tbody>{% for e in w.engineers %}<tr>
+        <td title="{{ e.who }}">{{ person(e.who) }}</td><td class="num">{{ e.runs }}</td>
+        <td>{% for x in e.projects %}<span class="chip">{{ x }}</span> {% endfor %}</td>
+        <td class="mono" style="font-size:12px">{{ e.tags|join(', ') }}</td><td class="num">{{ e.hours }}</td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No executions this week.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="panel mt">
+  <h2>Projects</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Project</th><th>Status</th><th class="num">Runs</th><th>Engineers</th><th>Tests (tags)</th><th>Verdicts</th><th>Last execution</th></tr></thead>
+    <tbody>{% for x in w.projects %}<tr>
+      <td><a href="{{ url_for('project', name=x.name) }}">{{ x.label }}</a></td>
+      <td><span class="badge {{ 'up' if x.active else '' }}">{{ 'active' if x.active else 'inactive' }}</span></td>
+      <td class="num">{{ x.runs or '' }}</td>
+      <td>{% for e in x.engineers %}{{ person(e) }}{{ ', ' if not loop.last }}{% endfor %}</td>
+      <td class="mono" style="font-size:12px">{{ x.tags|join(', ') }}</td>
+      <td>{% if x.satisfactory %}<span class="badge finished">{{ x.satisfactory }} satisfactory</span> {% endif %}{% if x.unsatisfactory %}<span class="badge failed">{{ x.unsatisfactory }} unsatisfactory</span>{% endif %}
+        {% for b in x.bugs %}<span class="chip">🐞 {{ b }}</span> {% endfor %}</td>
+      <td class="nowrap muted">{% if x.last %}{{ x.last|dt }}{% if x.last_by %} · {{ person(x.last_by) }}{% endif %}{% else %}never{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+
+<div class="panel mt">
+  <h2>Executions of the week</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Started</th><th>Project</th><th>Tag</th><th>Engineer</th><th>Status</th><th>Verdict</th><th class="num">Error %</th><th class="num">p95</th></tr></thead>
+    <tbody>{% for r in w.runs %}<tr>
+      <td class="nowrap">{{ r.started|dt }}</td><td>{{ short(r.project) }}</td><td><code>{{ r.tag }}</code>{% if r.slaves %} <span class="chip">{{ r.slaves }} slaves</span>{% endif %}</td>
+      <td title="{{ r.who }}">{{ person(r.who) }}</td><td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td>{% if r.verdict %}<span class="badge {{ 'finished' if r.verdict == 'SATISFACTORIA' else 'failed' }}">{{ r.verdict|lower }}</span>{% endif %}</td>
+      <td class="num">{{ r.error_pct ~ ' %' if r.error_pct is not none else '' }}</td>
+      <td class="num">{{ '{:,.0f} ms'.format(r.p95) if r.p95 is not none else '' }}</td></tr>
+    {% else %}<tr><td colspan="8" class="empty">No executions this week.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+<form method="post" action="{{ url_for('weekly_report') }}" class="panel mt" id="weekly-report">
+  {{ csrf() }}<input type="hidden" name="week" value="{{ week }}">
+  <h2>Weekly report presentation</h2>
+  <p class="muted">Built like the team's “Reporte Semanal” template: cover, executive summary and milestones, team metrics, active projects, risks and closing. The texts are prefilled from this week's executions: review them before generating.</p>
+  <div class="row">
+    <div class="field"><label for="wr-team">Team</label><input id="wr-team" type="text" name="team" value="{{ form.team }}"></div>
+    <div class="field"><label for="wr-area">Area (cover footer)</label><input id="wr-area" type="text" name="area" value="{{ form.area }}"></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for="wr-author">Author</label><input id="wr-author" type="text" name="author" value="{{ form.author }}" placeholder="Your name"></div>
+    <div class="field"><label for="wr-role">Role</label><input id="wr-role" type="text" name="role" value="{{ form.role }}"></div>
+    <div class="field"><label for="wr-lead-title">Lead title</label><input id="wr-lead-title" type="text" name="lead_title" value="{{ form.lead_title }}"></div>
+    <div class="field"><label for="wr-lead">Lead name</label><input id="wr-lead" type="text" name="lead" value="{{ form.lead }}"></div>
+  </div>
+  <div class="row">
+    {% for k, label in (('general', 'General'), ('timeline', 'Timeline'), ('equipo', 'Equipo')) %}
+    <div class="field"><label for="wr-{{ k }}">{{ label }}</label>
+      <select id="wr-{{ k }}" name="{{ k }}">{% for l, t in (('G','En curso'),('R','En riesgo'),('F','Fuera de curso'),('N','No iniciado'),('C','Completado'),('S','Reprogramado')) %}<option value="{{ l }}" {{ 'selected' if form[k] == l }}>{{ l }} · {{ t }}</option>{% endfor %}</select></div>
+    {% endfor %}
+    <div class="field"><label for="wr-mode">Summary label</label><input id="wr-mode" type="text" name="mode" value="{{ form.mode }}"></div>
+  </div>
+  <div class="field"><label for="wr-resumen">Resumen ejecutivo <span class="muted">· one bullet per line, <code>[Proyecto]</code> in bold</span></label>
+    <textarea id="wr-resumen" name="resumen" rows="4">{{ form.resumen }}</textarea></div>
+  <div class="row">
+    <div class="field"><label for="wr-logros">Principales logros <span class="muted">· indent a line to continue the bullet above</span></label>
+      <textarea id="wr-logros" name="logros" rows="8">{{ form.logros }}</textarea></div>
+    <div class="field"><label for="wr-act">Actividades siguiente período <span class="muted">· prefilled with next week's schedules</span></label>
+      <textarea id="wr-act" name="actividades" rows="8">{{ form.actividades }}</textarea></div>
+  </div>
+  <div class="field"><label for="wr-ms">Próximos milestones <span class="muted">· Milestone | Resp. | Inicio | Fin | Est. (one per line, kept for next week)</span></label>
+    <textarea id="wr-ms" name="milestones" rows="4" placeholder="Herramientas de automatización de pruebas no funcionales - CP-272 | QA Ing.Rend. | 09/02/26 | 04/12/26 | G">{{ form.milestones }}</textarea></div>
+  <div class="field"><label for="wr-risks">Riesgos, issues y dependencias <span class="muted">· Riesgo | Acción | Responsable | Reporte | Cierre | Estatus (prefilled with unsatisfactory or failed runs)</span></label>
+    <textarea id="wr-risks" name="riesgos" rows="5">{{ form.riesgos }}</textarea></div>
+  <div class="row">
+    <div class="field"><label for="wr-closing">Closing slide</label><input id="wr-closing" type="text" name="closing" value="{{ form.closing }}"></div>
+    <div class="field"><label for="wr-site">Closing subtitle</label><input id="wr-site" type="text" name="site" value="{{ form.site }}" placeholder="company site"></div>
+  </div>
+  <div class="actions" style="justify-content:flex-start">
+    <button class="btn primary" name="to" value="drive" {{ 'disabled' if not drive_folder }}>⇪ Save to my Google Drive</button>
+    <button class="btn" name="to" value="download">⇣ Download .pptx</button>
+  </div>
+  <p class="hint">{% if drive_folder %}Saved in <code>{{ drive_folder }}/JMeter Control Center/Reportes semanales</code>; Google Drive for desktop uploads it. In Drive, open it with Google Slides.{% else %}Google Drive for desktop was not found on this computer: install it or set your Drive folder in <a href="{{ url_for('account') }}">Account → Google Drive</a>. You can still download the presentation and upload it to Drive.{% endif %}</p>
+</form>
+{% endblock %}

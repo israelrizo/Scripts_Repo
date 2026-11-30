@@ -75,6 +75,7 @@ PROJECT_DEFAULTS = {
     "staff_emails": [],
     "chat_spaces": [],             # ids of extra Google Chat spaces for this project
     "nr_apps": [],                 # New Relic APM services pinned for this project
+    "nr_links": {},                # {service: New Relic URL} pinned by hand (overrides the discovered permalink)
     "grafana_dashboard": "",
     "jira_project": "",
     "jira_epic": "",               # parent epic of the performance bugs (last used, e.g. PQA-298)

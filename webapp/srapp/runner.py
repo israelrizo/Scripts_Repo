@@ -203,7 +203,8 @@ def _wait(run_id, proc, log):
 
 
 def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", notes="",
-                  extra_emails=None, notify=True, source="web", auto_start=True, stop_after=False):
+                  extra_emails=None, notify=True, source="web", auto_start=True, stop_after=False, slaves=None):
+    """slaves (AWS mode): the Slave instance ids to use; None = every configured Slave when distributed."""
     base = projects.project_dir(project)
     t = projects.get_tag(project, tag)
     if not t:
@@ -218,7 +219,7 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
     from . import settings
     if settings.aws_mode():
         return _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                             auto_start, stop_after)
+                             auto_start, stop_after, slaves)
     if os.name == "nt":
         raise projects.ProjectError("Local mode runs JMeter on this machine and needs Linux/macOS. "
                                     "Enable Settings → AWS to run on the load generators.")
@@ -242,7 +243,7 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
 
 
 def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                  auto_start, stop_after):
+                  auto_start, stop_after, slaves=None):
     """AWS mode: validate locally, then hand over to the remote pipeline thread."""
     from . import aws, gitops, remote_run
     c = aws.cfg()
@@ -254,6 +255,12 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
         raise projects.ProjectError("Master instance not configured (Settings → AWS)")
     if distributed and not slave_list():
         raise projects.ProjectError("No slave instances configured (Settings → AWS)")
+    if slaves is not None:
+        unknown = [s for s in slaves if s not in slave_list()]
+        if unknown:
+            raise projects.ProjectError(f"Unknown slave instance(s): {', '.join(unknown)}")
+        distributed = bool(slaves)
+    chosen = [s for s in slave_list() if slaves is None or s in slaves] if distributed else []
     changes = 0
     if (c.get("sync_method") or "push") == "push":
         from . import push_sync
@@ -279,7 +286,7 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
             raise BusyError("Your other distributed test is using the Slaves (jmeter-server runs one test at a time).")
         meta = {"id": uuid.uuid4().hex[:12], "kind": "test", "mode": "aws", "project": project, "tag": tag,
                 "script": t["script"], "user": user, "props": props, "distributed": bool(distributed),
-                "remote_hosts": slave_list() if distributed else [], "status": "starting",
+                "remote_hosts": chosen, "slave_ids": chosen, "status": "starting",
                 "created": time.time(), "started": time.time(), "jira": jira, "notes": notes,
                 "extra_emails": list(extra_emails or []), "notify": bool(notify), "source": source,
                 "auto_start": bool(auto_start), "stop_after": bool(stop_after), "branch": branch, "sha": sha,
@@ -289,7 +296,7 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
         fh.write(f"### {time.strftime('%Y-%m-%d %H:%M:%S')}  user={user}  project={project}  tag={tag}\n"
                  f"### remote run on the Master through AWS SSM · {branch}@{sha[:8]}"
                  f"{f' + {changes} local change(s)' if changes else ''}"
-                 f"{' · distributed' if distributed else ''}\n")
+                 f"{f' · distributed on {len(chosen)} slave(s)' if distributed else ''}\n")
         if props:
             fh.write(f"### extra properties: {' '.join(props)}\n")
     threading.Thread(target=remote_run.pipeline, args=(meta["id"],), daemon=True).start()

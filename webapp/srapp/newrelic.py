@@ -7,10 +7,12 @@
 * project apps                the services are pinned per project (project → Settings) once confirmed;
                               runs use the pinned list, or auto-discovery when nothing is pinned
 """
+import base64
 import json
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import connectivity, projects, settings
@@ -163,6 +165,60 @@ def entity_links(apps):
             for e in ents}
 
 
+GUID_TOKEN = re.compile(r"[A-Za-z0-9+_\-]{16,}(?:={0,2})")
+URL_RE = re.compile(r"^https://[A-Za-z0-9.\-]+(:\d+)?(/[^\s\"'<>]*)?$")
+
+
+def guid_from_url(url):
+    """New Relic entity GUID found in a one.newrelic.com URL (APM application) or None.
+    A GUID is base64 of '<account>|APM|APPLICATION|<id>'."""
+    for tok in GUID_TOKEN.findall(urllib.parse.unquote(url or "")):
+        raw = tok.replace("-", "+").replace("_", "/")
+        try:
+            text = base64.b64decode(raw + "=" * (-len(raw) % 4), validate=True).decode("ascii")
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if re.match(r"^\d+\|APM\|APPLICATION\|\d+$", text):
+            return tok
+    return None
+
+
+def entity_by_guid(guid):
+    d = graphql("query($g: EntityGuid!) { actor { entity(guid: $g) { name domain type permalink } } }", {"g": guid})
+    ent = (d.get("actor") or {}).get("entity")
+    if not ent:
+        raise NewRelicError("New Relic does not know that entity (or the API key cannot see its account)")
+    return ent
+
+
+def resolve_manual(url, name=""):
+    """(service name, link) for a service the engineer pins by hand. The name comes from the URL when it points to
+    an APM application; otherwise it must be given."""
+    url = (url or "").strip()
+    name = (name or "").strip()
+    if url and not URL_RE.match(url):
+        raise ValueError("The New Relic link must be an https:// URL")
+    if not url and not name:
+        raise ValueError("Paste the APM URL from New Relic or type the service name")
+    guid = guid_from_url(url) if url else None
+    if guid and not name:
+        try:
+            ent = entity_by_guid(guid)
+            name = ent.get("name") or ""
+        except NewRelicError as exc:
+            raise ValueError(f"Could not read the service name from New Relic ({exc}); type it in the name field")
+    if not name:
+        raise ValueError("That link is not an APM application: type the APM service name (appName) too")
+    if not APP_RE.match(name):
+        raise ValueError("Invalid service name")
+    return name, url
+
+
+def manual_links(project):
+    return {k: v for k, v in (settings.project(project).get("nr_links") or {}).items()
+            if APP_RE.match(k) and URL_RE.match(v or "")}
+
+
 def apps_for(project, script=None, extra_args=""):
     """Pinned services of the project, else auto-discovered for the script."""
     pinned = [a for a in settings.project(project).get("nr_apps") or [] if APP_RE.match(a)]
@@ -175,7 +231,7 @@ def apps_for(project, script=None, extra_args=""):
 
 
 # --------------------------------------------------------------------------- run window metrics
-def window_summary(apps, start_ms, end_ms):
+def window_summary(apps, start_ms, end_ms, project=None):
     if not apps:
         return None
     lst = _app_list(apps)
@@ -219,6 +275,8 @@ def window_summary(apps, start_ms, end_ms):
             for e in safe("errors", f"SELECT count(*) FROM TransactionError WHERE appName = '{name}' "
                                     f"FACET error.class {since} LIMIT 5")]
     out["links"] = entity_links(list(out["apps"]))
+    if project:
+        out["links"].update({k: v for k, v in manual_links(project).items() if k in apps})
     return out
 
 
@@ -281,7 +339,7 @@ def run_hook(meta):
         return
     start = int(meta["started"] * 1000) - 60000
     end = int((meta.get("ended") or time.time()) * 1000) + 60000
-    summary = window_summary(apps, start, end)
+    summary = window_summary(apps, start, end, meta["project"])
     summary["source"] = source
     runner.update(meta["id"], newrelic=summary)
     with log.open("a", encoding="utf-8", errors="replace") as fh:

@@ -2,5 +2,6 @@ Flask==3.0.3
 waitress==3.0.2
 defusedxml==0.7.1
 cryptography==43.0.3
+python-pptx==1.0.2          # weekly report presentation (Dashboard)
 qrcode==7.4.2
 tzdata==2025.2; sys_platform == "win32"   # zoneinfo has no system database on Windows

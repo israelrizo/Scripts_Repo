@@ -92,7 +92,12 @@
       <label class="check field"><input type="checkbox" name="stop_after" value="1"> Stop the servers when the run ends <span class="hint">(Grafana/Influx charts are unavailable while they are off)</span></label>
       <p class="hint" id="run-autooff" data-url="{{ url_for('api_servers') }}"></p>
       {% endif %}
-      {% if slaves %}
+      {% if slaves and aws_mode %}
+      <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:4px">Slaves <span class="muted" style="font-weight:400">· none = Master only</span></legend>
+        {% for s in slaves %}<label class="check"><input type="checkbox" name="slave" value="{{ s }}"> Slave {{ loop.index }} <span class="mono muted">{{ s }}</span></label>{% endfor %}
+      </fieldset>
+      <p class="hint">Only the Master and the chosen Slaves are started. Each slave runs the full thread count of the plan: total load = threads × slaves.</p>
+      {% elif slaves %}
       <label class="check"><input type="checkbox" name="distributed" value="1"> Distributed on {{ slaves|length }} slaves (<span class="mono">{{ slaves|join(', ') }}</span>)</label>
       <p class="hint">Each slave runs the full thread count of the plan. Total load = threads × {{ slaves|length }}.</p>
       {% else %}
@@ -132,7 +137,7 @@
         <tbody id="nr-body"><tr><td colspan="5" class="empty">…</td></tr></tbody>
       </table></div>
       <p class="hint" id="nr-note"></p>
-      <p class="hint">Pinned services are used for every run of this project (otherwise they are discovered for each run). Pinning replaces the current list.</p>
+      <p class="hint">Pinned services are used for every run of this project (otherwise they are discovered for each run). Pinning replaces the current list: untick a wrong one to unpin it. Not listed? Add it by hand in <a href="?tab=settings#newrelic">Settings → New Relic APM services</a>.</p>
     </div>
     <div class="dlg-foot"><button type="button" class="btn" data-close-dialog>Close</button>{% if can('operator') %}<button class="btn primary">Pin selected for this project</button>{% endif %}</div>
   </form>
@@ -186,8 +191,45 @@
   {% endif %}
   <div class="panel">
     <h2>Structure</h2>
-    <p class="muted">Folders under <code>tests/</code>:</p>
-    <ul class="mono">{% for f in folders %}<li>{{ f }}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul>
+    <p class="muted">Folders under <code>tests/</code>{% if can('operator') %}: rename (or move), clone with a sub id, or delete when empty{% endif %}.</p>
+    <div class="table-wrap"><table>
+      <tbody>
+      {% for f in folder_info %}
+        <tr>
+          <td class="mono" style="padding-left:{{ 8 + f.depth * 18 }}px">{{ '└ ' if f.depth }}{{ f.name }}
+            {% if f.jmx %}<span class="chip">{{ f.jmx }} jmx</span>{% endif %}{% if f.files %}<span class="chip">{{ f.files }} files</span>{% endif %}</td>
+          {% if can('operator') %}
+          <td class="right"><div class="actions">
+            <details class="folder-edit"><summary class="btn sm" aria-label="Rename {{ f.path }}">✎</summary>
+              <form method="post" action="{{ url_for('folder_action', name=name) }}" class="row mt">{{ csrf() }}
+                <input type="hidden" name="action" value="rename"><input type="hidden" name="path" value="{{ f.path }}">
+                <input type="text" name="new_path" value="{{ f.path }}" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*(/[A-Za-z0-9][A-Za-z0-9_\-]*)*" aria-label="New name">
+                <button class="btn sm primary">Rename</button></form>
+              {% if f.jmx %}<p class="hint">Tags that use its scripts are updated.</p>{% endif %}
+            </details>
+            <details class="folder-edit"><summary class="btn sm" aria-label="Clone {{ f.path }}">⧉</summary>
+              <form method="post" action="{{ url_for('folder_action', name=name) }}" class="row mt">{{ csrf() }}
+                <input type="hidden" name="action" value="clone"><input type="hidden" name="path" value="{{ f.path }}">
+                <input type="text" name="new_path" placeholder="{{ f.path }}_01 (next free sub id)" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*(/[A-Za-z0-9][A-Za-z0-9_\-]*)*" aria-label="Clone name">
+                <label class="check"><input type="checkbox" name="with_files" value="1"> Copy its files too</label>
+                <button class="btn sm primary">Clone</button></form>
+            </details>
+            <form method="post" action="{{ url_for('folder_action', name=name) }}" data-confirm="Delete the folder tests/{{ f.path }}? Only empty folders can be deleted.">{{ csrf() }}
+              <input type="hidden" name="action" value="delete"><input type="hidden" name="path" value="{{ f.path }}">
+              <button class="btn sm danger" aria-label="Delete {{ f.path }}" {% if f.jmx %}title="Contains JMeter scripts: it cannot be deleted"{% endif %}>🗑</button></form>
+          </div></td>
+          {% endif %}
+        </tr>
+      {% else %}<tr><td class="muted">none</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% if can('operator') %}
+    <form method="post" action="{{ url_for('folder_action', name=name) }}" class="row mt" style="align-items:flex-end">{{ csrf() }}
+      <input type="hidden" name="action" value="create">
+      <div class="field"><label for="new-folder">New folder</label><input type="text" id="new-folder" name="path" placeholder="Modulos/Login" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*(/[A-Za-z0-9][A-Za-z0-9_\-]*)*"></div>
+      <div class="field" style="flex:0"><button class="btn">Create</button></div>
+    </form>
+    {% endif %}
   </div>
 </div>
 <div class="panel mt">
@@ -372,7 +414,8 @@
       {% endif %}
       {% if nr_enabled %}
       <div class="field"><label>New Relic APM services (pinned)</label>
-        <div class="mono">{{ ps.nr_apps|join(', ') if ps.nr_apps else 'none — discovered automatically for each run (Tags → New Relic to pin)' }}</div></div>
+        <div class="mono">{{ ps.nr_apps|join(', ') if ps.nr_apps else 'none — discovered automatically for each run' }}</div>
+        <div class="hint"><a href="#newrelic">Change them below</a>.</div></div>
       {% endif %}
       <h2 class="mt">Grafana</h2>
       <div class="field"><label>Dashboard for this project</label><input type="text" name="grafana_dashboard" value="{{ ps.grafana_dashboard }}" placeholder="/d/abc123/baseinet-jmeter  (empty = global default)"></div>
@@ -402,6 +445,35 @@
   </div>
   {% if can('operator') %}<button class="btn primary mt">Save project settings</button>{% endif %}
 </form>
+{% if nr_enabled %}
+<div class="panel mt" id="newrelic">
+  <h2>New Relic APM services</h2>
+  <p class="muted">{% if ps.nr_apps %}Every run of this project reads the APM metrics of these services.{% else %}Nothing pinned: the services are discovered for each run from the hosts and paths of the script.{% endif %}
+    Use <b>Tags → New Relic</b> to see what is discovered for a script.</p>
+  {% if ps.nr_apps %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Service (appName)</th><th>Link</th><th></th></tr></thead>
+    <tbody>{% for a in ps.nr_apps %}<tr>
+      <td class="mono">{{ a }}</td>
+      <td>{% if ps.nr_links and ps.nr_links[a] %}<a href="{{ ps.nr_links[a] }}" target="_blank" rel="noopener">Open ↗</a> <span class="chip">manual</span>{% else %}<span class="muted">discovered</span>{% endif %}</td>
+      <td class="right">{% if can('operator') %}<form method="post" action="{{ url_for('newrelic_manage', name=name) }}" data-confirm="Unpin {{ a }}?">{{ csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="app" value="{{ a }}"><button class="btn sm danger">Unpin</button></form>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% if can('operator') %}
+  <form method="post" action="{{ url_for('newrelic_manage', name=name) }}" class="mt">{{ csrf() }}
+    <input type="hidden" name="action" value="add">
+    <div class="row" style="align-items:flex-end">
+      <div class="field" style="flex:3"><label for="nr-url-in">APM URL in New Relic</label><input type="url" id="nr-url-in" name="url" placeholder="https://one.newrelic.com/nr1-core/apm/overview/…"></div>
+      <div class="field" style="flex:2"><label for="nr-name-in">Service name <span class="muted">(optional with an APM URL)</span></label><input type="text" id="nr-name-in" name="name" maxlength="120" placeholder="baseinet-web"></div>
+      <div class="field" style="flex:0"><button class="btn primary">Pin</button></div>
+    </div>
+    <p class="hint">Open the service in New Relic (APM &amp; Services) and paste the address bar: the service name is read from it. Use this when the service is not discovered, or to fix a wrong pin (unpin it above).</p>
+  </form>
+  {% if ps.nr_apps %}<form method="post" action="{{ url_for('newrelic_manage', name=name) }}" data-confirm="Unpin every service and go back to auto-discovery?">{{ csrf() }}<input type="hidden" name="action" value="clear"><button class="btn sm">Clear all (auto-discovery)</button></form>{% endif %}
+  {% endif %}
+</div>
+{% endif %}
 <div class="panel mt">
   <div class="page-head" style="margin-bottom:8px"><h2 style="margin:0">1-click shift-left</h2>
     <div class="actions">

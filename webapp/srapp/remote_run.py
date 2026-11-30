@@ -62,7 +62,9 @@ def pipeline(run_id):
             meta = runner.update(run_id, email=email)
         c = aws.cfg()
         master = c["master"]
-        ids = aws.node_ids(meta["distributed"])
+        ids = aws.node_ids(meta["distributed"], meta.get("slave_ids"))
+        if meta["distributed"] and len(ids) < 2:
+            raise Abort("None of the chosen Slaves is configured any more (Settings → AWS)")
         _ensure_servers(run_id, meta, ids, L)
         if _cancelled(run_id):
             raise Abort("cancelled before launch")
@@ -528,8 +530,11 @@ def remote_results(project, limit=40):
 
 
 # --------------------------------------------------------------------------- ops (server maintenance jobs)
-def op_start(log):
-    ids = aws.node_ids(True)
+def op_start(log, ids=None):
+    """Start every server, or only `ids` (e.g. just the Master, or the Master and one Slave)."""
+    ids = [i for i in aws.node_ids(True) if ids is None or i in ids]
+    if not ids:
+        raise Abort("unknown server")
     inst = {i["id"]: i for i in aws.instances(use_cache=False)}
     stopped = [i for i in ids if inst[i]["state"] == "stopped"]
     if stopped:
@@ -554,12 +559,18 @@ def _team_sync(log):
         log(f"team sync failed: {exc}")
 
 
-def op_stop(log, force=False):
-    ids = aws.node_ids(True)
+def op_stop(log, force=False, ids=None):
+    """Stop every server, or only `ids`. A busy Master (or busy Slaves) is refused unless forced."""
+    only = ids
+    ids = [i for i in aws.node_ids(True) if only is None or i in only]
+    if not ids:
+        raise Abort("unknown server")
     inst = {i["id"]: i for i in aws.instances(use_cache=False)}
     master = aws.cfg()["master"]
     if not force and inst.get(master, {}).get("state") == "running" and inst[master]["ssm"]:
         active = master_active()
+        if active and only is not None and master not in ids:
+            active = [a for a in active if a["distributed"]]   # a Slave is only in use by distributed tests
         if active:
             raise Abort("Tests are running on the Master: " + ", ".join(f"{a['user']} {a['tag']}" for a in active)
                         + ". Stop them first (or use Force stop).")
@@ -568,12 +579,13 @@ def op_stop(log, force=False):
         log("all servers are already stopped")
         return
     from . import tunnels
-    tunnels.close_all()
-    log(f"stopping {len(running)} instance(s)")
+    if master in running:
+        tunnels.close_all()
+    log(f"stopping {len(running)} instance(s): {', '.join(inst[i]['role'] for i in running)}")
     aws.stop(running)
     deadline = time.time() + 240
     while time.time() < deadline:
-        cur = aws.instances(use_cache=False)
+        cur = [i for i in aws.instances(use_cache=False) if i["id"] in ids]
         log("servers: " + ", ".join(f"{i['role']}={i['state']}" for i in cur))
         if all(i["state"] in ("stopped", "terminated", "not-found") for i in cur):
             return
