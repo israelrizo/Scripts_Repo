@@ -98,6 +98,7 @@ def pipeline(run_id):
                 raise Abort(f"{iid} is at {m.group(1)[:8]} but this computer is at {meta['sha'][:8]}")
         L("sync: all servers have this computer's files" if ids_to_check == [] else "sync: all servers at the same commit")
 
+        _ensure_influx(meta, master, L)
         ips = []
         if meta["distributed"]:
             ips = _check_slaves(run_id, master, ids[1:], L)
@@ -141,6 +142,19 @@ def _ensure_servers(run_id, meta, ids, L):
         aws.start(stopped)
         runner.update(run_id, started_servers=True)
     aws.wait_ready(ids, L)
+
+
+def _ensure_influx(meta, master, L):
+    """Create the InfluxDB databases the script writes to when they do not exist yet (new projects): InfluxDB 1.x
+    drops every point sent to a missing database and the live charts stay empty. Never fails the run."""
+    from . import influx
+    try:
+        ip = next((i["private_ip"] for i in aws.instances() if i["id"] == master), "")
+        jmx = projects.project_dir(meta["project"]) / meta["script"]
+        influx.ensure_for_script(jmx, L, ip)
+    except Exception as exc:  # noqa: BLE001 - metrics are optional, the test still runs
+        L(f"WARNING influx: could not check the databases ({exc}); create them in project → Live monitor if the "
+          "charts stay empty")
 
 
 def _check_slaves(run_id, master, slave_ids, L):
