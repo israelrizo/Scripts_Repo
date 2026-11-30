@@ -14,7 +14,7 @@ from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, r
 from markupsafe import Markup
 from werkzeug.security import safe_join
 
-from . import confluence, influx, projects, runner, settings, totp, users
+from . import confluence, influx, projects, runner, settings, totp, users, version
 from . import compare as cmp
 from . import report as rpt
 from .config import Config, load_secret_key
@@ -128,7 +128,7 @@ def _headers(resp):
 @app.context_processor
 def _ctx():
     return {"me": g.get("user"), "can": can, "cfg": Config, "grafana_url": settings.get()["grafana"].get("url"),
-            "grafana_link": settings.grafana_link, "crit_presets": rpt.CRITERIA_PRESETS}
+            "grafana_link": settings.grafana_link, "crit_presets": rpt.CRITERIA_PRESETS, "app_version": version.info}
 
 
 def can(role):
@@ -830,3 +830,5 @@ def admin_users():
 from . import routes_extra  # noqa: E402,F401
 from . import routes_remote  # noqa: E402,F401
 from . import routes_dashboard  # noqa: E402,F401
+
+version.prime()

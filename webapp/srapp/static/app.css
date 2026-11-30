@@ -213,3 +213,7 @@ dialog.quick input[type=search] { font-size: 16px; padding: 11px 12px; }
 #quick-list li .q-proj { color: var(--muted); font-size: 12px; white-space: nowrap; }
 #quick-list li.q-empty { color: var(--muted); cursor: default; }
 @media (max-width: 1100px) { .quick-btn kbd { display: none; } .brand-text { display: none; } }
+
+/* version footer */
+.app-footer { max-width: 1320px; margin: -40px auto 0; padding: 12px 20px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.app-footer .update { color: var(--warn); font-weight: 600; }
