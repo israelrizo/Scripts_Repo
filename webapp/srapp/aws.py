@@ -137,11 +137,13 @@ def sso_email(max_age=600):
     return value
 
 
-def node_ids(distributed=True):
+def node_ids(distributed=True, slaves=None):
+    """Master + the Slaves (all of them, or only `slaves` when given: a subset of the configured ones)."""
     c = cfg()
     ids = [c["master"]] if c.get("master") else []
     if distributed:
-        ids += [s for s in c.get("slaves") or [] if s]
+        conf = [s for s in c.get("slaves") or [] if s]
+        ids += [s for s in conf if slaves is None or s in slaves]
     return ids
 
 

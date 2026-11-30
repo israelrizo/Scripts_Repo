@@ -23,6 +23,7 @@
   <nav class="nav" aria-label="Main">
     {% set ep = request.endpoint %}
     <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep in ('dashboard','project','compare','confluence_report') }}">Projects</a>
+    <a href="{{ url_for('team_dashboard') }}" class="{{ 'active' if ep == 'team_dashboard' }}">Dashboard</a>
     <a href="{{ url_for('runs') }}" class="{{ 'active' if ep in ('runs','run_detail') }}">Executions</a>
     <a href="{{ url_for('schedules') }}" class="{{ 'active' if ep == 'schedules' }}">Schedules</a>
     {% if aws_mode %}<a href="{{ url_for('servers_page') }}" class="{{ 'active' if ep == 'servers_page' }}">Servers</a>{% endif %}

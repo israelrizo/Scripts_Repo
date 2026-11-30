@@ -273,6 +273,124 @@ def test_subfolders(project):
     return sorted(d.relative_to(tests).as_posix() for d in tests.rglob("*") if d.is_dir() and not d.name.startswith("."))
 
 
+def test_folder_info(project):
+    """[{path, depth, name, jmx, files}] for the Structure panel."""
+    tests = project_dir(project) / "tests"
+    out = []
+    for rel in test_subfolders(project):
+        jmx, other = folder_contents(tests / rel)
+        out.append({"path": rel, "depth": rel.count("/"), "name": rel.rsplit("/", 1)[-1], "jmx": len(jmx),
+                    "files": len(other)})
+    return out
+
+
+# --------------------------------------------------------------------------- tests/ folder structure
+JUNK = {".gitkeep", ".DS_Store", "Thumbs.db", "desktop.ini"}
+
+
+def _test_folder(project, rel, must_exist=True):
+    rel = (rel or "").strip().replace("\\", "/").strip("/")
+    if not SUBFOLDER_RE.match(rel):
+        raise ProjectError("Folder: letters, digits, '_' or '-', separated by '/'")
+    base = project_dir(project)
+    d = _inside(base, base / "tests" / rel)
+    if must_exist and not d.is_dir():
+        raise ProjectError(f"tests/{rel} does not exist")
+    if not must_exist and d.exists():
+        raise ProjectError(f"tests/{rel} already exists")
+    return base, rel, d
+
+
+def folder_contents(d: Path):
+    """(jmx files, other files) inside a folder, ignoring placeholders such as .gitkeep."""
+    files = [f for f in d.rglob("*") if f.is_file() and f.name not in JUNK]
+    jmx = [f for f in files if f.suffix.lower() == ".jmx"]
+    return jmx, [f for f in files if f not in jmx]
+
+
+def _keep(d: Path):
+    """git does not track empty folders: leave a .gitkeep in every empty one."""
+    for x in [d, *[p for p in d.rglob("*") if p.is_dir()]]:
+        if not any(c.name != ".gitkeep" for c in x.iterdir()):
+            (x / ".gitkeep").touch()
+
+
+def create_folder(project, rel):
+    _, rel, d = _test_folder(project, rel, must_exist=False)
+    d.mkdir(parents=True)
+    _keep(d)
+    return rel
+
+
+def next_clone_name(project, rel):
+    """Sibling name with the next free sub id: Login -> Login_01, Login_01 -> Login_02."""
+    base = project_dir(project) / "tests"
+    stem = re.sub(r"_\d{2,3}$", "", rel)
+    for n in range(1, 1000):
+        cand = f"{stem}_{n:02d}"
+        if not (base / cand).exists():
+            return cand
+    raise ProjectError("No free name for the clone")
+
+
+def clone_folder(project, rel, new_rel="", with_files=False):
+    base, rel, src = _test_folder(project, rel)
+    new_rel = (new_rel or "").strip() or next_clone_name(project, rel)
+    _, new_rel, dest = _test_folder(project, new_rel, must_exist=False)
+    if src in dest.parents:
+        raise ProjectError("A folder cannot be cloned inside itself")
+    if with_files:
+        shutil.copytree(src, dest, ignore=shutil.ignore_patterns(".DS_Store", "Thumbs.db", "desktop.ini"))
+    else:
+        dest.mkdir(parents=True)
+        for p in sorted(x for x in src.rglob("*") if x.is_dir()):
+            (dest / p.relative_to(src)).mkdir(parents=True, exist_ok=True)
+    _keep(dest)
+    return new_rel
+
+
+def rename_folder(project, rel, new_rel):
+    """Rename / move a folder under tests/ and point the tags that use its scripts to the new path."""
+    base, rel, src = _test_folder(project, rel)
+    _, new_rel, dest = _test_folder(project, new_rel, must_exist=False)
+    if src in dest.parents:
+        raise ProjectError("A folder cannot be moved inside itself")
+    old_prefix, new_prefix = f"tests/{rel}/", f"tests/{new_rel}/"
+    path = base / "run_by_tag.sh"
+    original = path.read_text(encoding="utf-8") if path.is_file() else ""
+    moved = [t["tag"] for t in parse_tags(project) if t["script"].startswith(old_prefix)] if original else []
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(src), str(dest))
+    if moved:
+        lines = original.splitlines()
+        for i, line in enumerate(lines):
+            m = SCRIPT_RE.match(line)
+            if m and m.group(1).startswith(old_prefix):
+                lines[i] = line.replace(f'"{m.group(1)}"', f'"{new_prefix}{m.group(1)[len(old_prefix):]}"', 1)
+        try:
+            _backup(path)
+            _write_checked(path, "\n".join(lines) + "\n", original)
+        except (ProjectError, OSError):
+            shutil.move(str(dest), str(src))
+            raise
+    return new_rel, moved
+
+
+def delete_folder(project, rel):
+    """Only empty folders (placeholders aside) can be deleted; JMeter scripts are never deleted this way."""
+    base, rel, d = _test_folder(project, rel)
+    jmx, other = folder_contents(d)
+    if jmx:
+        names = ", ".join(f.relative_to(d).as_posix() for f in jmx[:3]) + (" …" if len(jmx) > 3 else "")
+        raise ProjectError(f"tests/{rel} cannot be deleted: it contains {len(jmx)} JMeter script(s) ({names}). "
+                           "Move or remove them first.")
+    if other:
+        raise ProjectError(f"tests/{rel} cannot be deleted: it is not empty ({len(other)} file(s), e.g. "
+                           f"{other[0].relative_to(d).as_posix()}).")
+    shutil.rmtree(d)
+    return rel
+
+
 def list_data(project):
     base = project_dir(project)
     data = base / "data"

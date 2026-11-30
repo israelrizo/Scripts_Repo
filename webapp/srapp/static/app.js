@@ -43,8 +43,8 @@ window.SR = window.SR || {};
     dlg.querySelector('#run-tag').value = b.dataset.runTag;
     dlg.querySelector('#run-tag-label').textContent = b.dataset.runTag;
     dlg.querySelector('#run-script').textContent = b.dataset.runScript;
-    const dist = dlg.querySelector('input[name=distributed]');
-    if (dist) dist.checked = false;   // Master only unless the engineer asks for the Slaves
+    // Master only unless the engineer asks for the Slaves
+    dlg.querySelectorAll('input[name=distributed], input[name=slave]').forEach((c) => { c.checked = false; });
     dlg.showModal();
   });
 
@@ -384,8 +384,8 @@ window.SR = window.SR || {};
       const props = new URLSearchParams(location.search).get('props');
       const dlg = document.getElementById('dlg-run');
       if (props && dlg) dlg.querySelector('input[name=props]').value = props;
-      const dist = dlg && dlg.querySelector('input[name=distributed]');
-      if (dist) dist.checked = new URLSearchParams(location.search).get('dist') === '1';
+      const dist = new URLSearchParams(location.search).get('dist') === '1';
+      if (dlg) dlg.querySelectorAll('input[name=distributed], input[name=slave]').forEach((c) => { c.checked = dist; });
       const start = dlg && dlg.querySelector('.dlg-foot .btn.primary');
       if (start) setTimeout(() => start.focus(), 50);
     }

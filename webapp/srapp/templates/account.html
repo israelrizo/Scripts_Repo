@@ -45,8 +45,19 @@
       <input id="jmeter_path" type="text" name="jmeter_path" value="{{ u.jmeter_path or '' }}" list="jmeter-found" placeholder="/opt/apache-jmeter-5.6.3  ·  C:\apache-jmeter-5.6.3">
       <datalist id="jmeter-found">{% for j in jmeter_found %}<option value="{{ j }}">{% endfor %}</datalist>
       <div class="hint">Used by <b>✎ JMeter</b> to open a script in the GUI with its tag properties and <code>data_dir</code>.
-        {% if jmeter_found %}Detected: <code>{{ jmeter_found[0] }}</code>{% else %}Not detected automatically.{% endif %}</div></div>
+        {% if jmeter_found %}Detected: <code>{{ jmeter_found[0] }}</code>{% else %}Not detected automatically.{% endif %}
+        On Windows, saving it also declares <code>JMETER_HOME</code>, adds its <code>bin</code> to your user PATH and opens <code>.jmx</code> files with JMeter, when they are not set yet (your user only, no admin rights).</div></div>
     <button class="btn">Save JMeter path</button>
+  </form>
+
+  <form class="panel" method="post">
+    {{ csrf() }}<input type="hidden" name="action" value="drive">
+    <h2>Google Drive</h2>
+    <div class="field"><label for="drive_path">My Drive folder on this computer</label>
+      <input id="drive_path" type="text" name="drive_path" value="{{ u.drive_path or '' }}" placeholder="{{ drive_found or 'G:\\My Drive  ·  ~/Library/CloudStorage/GoogleDrive-…/My Drive' }}">
+      <div class="hint">The weekly report is saved in <code>My Drive/JMeter Control Center/Reportes semanales</code> and Google Drive for desktop uploads it.
+        {% if drive_found %}Detected: <code>{{ drive_found }}</code> (leave empty to use it).{% else %}Not detected: install Google Drive for desktop or type the folder.{% endif %}</div></div>
+    <button class="btn">Save Drive folder</button>
   </form>
 
   <form class="panel" method="post">

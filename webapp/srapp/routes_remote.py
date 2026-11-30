@@ -77,6 +77,16 @@ def servers_action():
     if r:
         return r
     action = request.form.get("action")
+    one = request.form.get("id", "")
+    if action in ("start_one", "stop_one", "force_stop_one"):
+        inst = next((i for i in aws.node_ids(True) if i == one), None)
+        if not inst:
+            abort(400)
+        role = "Master" if inst == aws.cfg().get("master") else "Slave"
+        if action == "start_one":
+            return _op(f"Start {role} {inst}", lambda log: remote_run.op_start(log, ids=[inst]))
+        return _op(f"Stop {role} {inst}" + (" (force)" if action == "force_stop_one" else ""),
+                   lambda log: remote_run.op_stop(log, force=action == "force_stop_one", ids=[inst]))
     if action == "start":
         return _op("Start servers", remote_run.op_start)
     if action == "stop":
@@ -358,6 +368,7 @@ def newrelic_discover(name):
         return jsonify(error=str(exc)), 502
     d["pinned"] = settings.project(name).get("nr_apps") or []
     d["links"] = newrelic.entity_links([a["name"] for a in d["apps"]])
+    d["links"].update(newrelic.manual_links(name))
     return jsonify(d)
 
 
@@ -368,11 +379,54 @@ def newrelic_pin(name):
     apps = [a for a in request.form.getlist("apps") if newrelic.APP_RE.match(a)][:20]
     ps = settings.project(name)
     ps["nr_apps"] = apps
+    ps["nr_links"] = {k: v for k, v in (ps.get("nr_links") or {}).items() if k in apps}
     settings.save_project(name, ps)
     from . import team
     team.profile_changed(name, "project_settings", g.user["username"])
     flash(f"New Relic services for this project: {', '.join(apps) or 'auto-discovery'}.", "ok")
     return redirect(request.referrer or url_for("project", name=name, tab="settings"))
+
+
+@app.post("/p/<name>/newrelic/manage")
+@login_required("operator")
+def newrelic_manage(name):
+    """Edit the pinned services from project → Settings: add one by hand (APM URL and/or name), remove one,
+    or clear them all (back to auto-discovery)."""
+    _project_or_404(name)
+    ps = settings.project(name)
+    apps, links = list(ps.get("nr_apps") or []), dict(ps.get("nr_links") or {})
+    action = request.form.get("action")
+    back = url_for("project", name=name, tab="settings", _anchor="newrelic")
+    if action == "add":
+        try:
+            svc, url = newrelic.resolve_manual(request.form.get("url"), request.form.get("name"))
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(back)
+        if svc not in apps:
+            if len(apps) >= 20:
+                flash("At most 20 services per project.", "error")
+                return redirect(back)
+            apps.append(svc)
+        if url:
+            links[svc] = url
+        msg = f"New Relic service pinned: {svc}."
+    elif action == "remove":
+        svc = request.form.get("app", "")
+        apps = [a for a in apps if a != svc]
+        links.pop(svc, None)
+        msg = f"{svc} unpinned." + ("" if apps else " Services are discovered automatically for each run again.")
+    elif action == "clear":
+        apps, links = [], {}
+        msg = "Pinned services cleared: they are discovered automatically for each run."
+    else:
+        abort(400)
+    ps["nr_apps"], ps["nr_links"] = apps, {k: v for k, v in links.items() if k in apps}
+    settings.save_project(name, ps)
+    from . import team
+    team.profile_changed(name, "project_settings", g.user["username"])
+    flash(msg, "ok")
+    return redirect(back)
 
 
 @app.route("/runs/<run_id>/newrelic", methods=["GET", "POST"])
@@ -392,7 +446,7 @@ def run_newrelic(run_id):
             return jsonify(error="No APM service matched this script; pin them in project → Settings"), 404
         start = int((meta.get("started") or meta["created"]) * 1000) - 60000
         end = int((meta.get("ended") or __import__("time").time()) * 1000) + 60000
-        summary = newrelic.window_summary(apps, start, end)
+        summary = newrelic.window_summary(apps, start, end, meta["project"])
         summary["source"] = source
         if meta["status"] not in ("running", "starting", "stopping"):
             runner.update(run_id, newrelic=summary)

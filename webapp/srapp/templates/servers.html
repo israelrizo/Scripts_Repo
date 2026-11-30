@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf %}
 {% block title %}Servers{% endblock %}
-{% macro action(name, label, cls='', confirm='') %}
-<form method="post" action="{{ url_for('servers_action') }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>{{ csrf() }}<input type="hidden" name="action" value="{{ name }}"><button class="btn {{ cls }}">{{ label }}</button></form>
+{% macro action(name, label, cls='', confirm='', id='') %}
+<form method="post" action="{{ url_for('servers_action') }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>{{ csrf() }}<input type="hidden" name="action" value="{{ name }}">{% if id %}<input type="hidden" name="id" value="{{ id }}">{% endif %}<button class="btn {{ cls }}">{{ label }}</button></form>
 {% endmacro %}
 {% block content %}
 {% set running = inst|selectattr('state', 'equalto', 'running')|list %}
@@ -11,8 +11,8 @@
     <p class="sub">Master and Slaves are driven from this computer with the AWS CLI (profile <b>{{ c.profile or 'default' }}</b>{% if c.region %} · {{ c.region }}{% endif %}) through SSM. No inbound ports: scripts are copied over SSH <i>inside</i> SSM.</p></div>
   {% if can('operator') %}
   <div class="actions">
-    {{ action('start', '▶ Start servers', 'primary' if inst and running|length < inst|length else '') }}
-    {{ action('stop', '■ Stop servers', '', 'Stop the Master and the Slaves now?') }}
+    {{ action('start', '▶ Start all', 'primary' if inst and running|length < inst|length else '') }}
+    {{ action('stop', '■ Stop all', '', 'Stop the Master and the Slaves now?') }}
     {{ action('health', 'Health check') }}
   </div>
   {% endif %}
@@ -40,11 +40,19 @@
     <div class="folder mono">{{ i.id }}</div>
     <div class="stats"><div><b>{{ i.private_ip or '—' }}</b>private IP</div><div><b>{{ i.type or '—' }}</b>type</div></div>
     <div class="last">{{ i.name or 'no Name tag' }}</div>
+    {% if can('operator') and i.state != 'not-found' %}
+    <div class="actions" style="justify-content:flex-start;margin-top:8px">
+      {% if i.state == 'stopped' %}{{ action('start_one', '▶ Start', 'sm primary', '', i.id) }}
+      {% elif i.state in ('running', 'pending') %}{{ action('stop_one', '■ Stop', 'sm', 'Stop ' ~ i.role ~ ' (' ~ i.id ~ ') now?', i.id) }}{% endif %}
+    </div>
+    {% endif %}
   </div>
   {% else %}
   <div class="card new" style="cursor:default">No instances — configure them in Settings → AWS</div>
   {% endfor %}
 </div>
+
+<p class="hint mt">Start only what the test needs: the Master alone for a non-distributed run, or the Master and the Slaves you choose in the run dialog. Runs start the servers they use when they are stopped.</p>
 
 <div class="panel mt" id="master-lock" data-url="{{ url_for('api_servers', detail=1) }}">
   <h2>Master activity</h2>
