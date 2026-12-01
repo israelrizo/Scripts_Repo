@@ -30,6 +30,7 @@
       {% if can('operator') and run.status not in ('running','starting','stopping') %}<form method="post" action="{{ url_for('run_notify', run_id=run.id) }}" data-confirm="Send the quick report e-mail again?">{{ csrf() }}<button class="btn">✉ Send</button></form>{% endif %}
     {% endif %}
     {% if can('operator') and run.status in ('running','stopping','starting') and run.kind != 'ops' %}
+      {% if run.kind == 'test' and run.mode == 'aws' and run.status in ('running','starting') %}<form method="post" action="{{ url_for('ask_watch', run_id=run.id) }}" class="actions">{{ csrf() }}<input type="text" name="note" maxlength="300" placeholder="Note for the team (optional)" aria-label="Note for the team" style="width:200px"><button class="btn" title="Notify your teammates so they can follow this test while you are away">👁 Ask the team to monitor</button></form>{% endif %}
       <form method="post" action="{{ url_for('stop_run', run_id=run.id) }}" data-confirm="Graceful stop: JMeter finishes current iterations and still builds the report.">{{ csrf() }}<button class="btn">■ Stop</button></form>
       <form method="post" action="{{ url_for('stop_run', run_id=run.id) }}" data-confirm="Kill the process group now? The HTML report will NOT be generated.">{{ csrf() }}<input type="hidden" name="force" value="1"><button class="btn danger">✕ Kill</button></form>
     {% endif %}

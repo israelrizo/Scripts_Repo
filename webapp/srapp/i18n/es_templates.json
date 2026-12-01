@@ -922,5 +922,16 @@
 "Git sync": "Sincronización Git",
 "Atlassian connections": "Conexiones de Atlassian",
 "Compare reports": "Comparar reportes",
-"Verification code": "Código de verificación"
+"Verification code": "Código de verificación",
+"/ watching": "/ observando",
+"Team executions": "Ejecuciones del equipo",
+"distributed": "distribuida",
+"← Team executions": "← Ejecuciones del equipo",
+"👁 You are watching a test launched by another engineer; it runs on the Master and you cannot stop it from here.": "👁 Estás observando una prueba lanzada por otro ingeniero; corre en el Master y no puedes detenerla desde aquí.",
+"Note for the team": "Nota para el equipo",
+"Note for the team (optional)": "Nota para el equipo (opcional)",
+"Notify your teammates so they can follow this test while you are away": "Avisa a tu equipo para que siga esta prueba mientras estás ausente",
+"👁 Ask the team to monitor": "👁 Pedir al equipo que la monitoree",
+"Follow this test live: console, InfluxDB and New Relic": "Seguir esta prueba en vivo: consola, InfluxDB y New Relic",
+"👁 Watch": "👁 Ver"
 }

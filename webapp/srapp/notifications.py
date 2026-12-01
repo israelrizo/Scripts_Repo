@@ -16,7 +16,8 @@ import uuid
 
 from .config import Config
 
-KINDS = {"team_run": "Tests launched by other engineers", "repo": "Scripts repository not up to date"}
+KINDS = {"team_run": "Tests launched by other engineers", "repo": "Scripts repository not up to date",
+         "watch": "Requests to monitor a teammate's test"}
 MAX_ITEMS = 150
 TEAM_EVERY = 90
 REPO_EVERY = 30 * 60
@@ -98,12 +99,26 @@ def check_team_runs():
             add("team_run", f"run:{run}",
                 f"{a['user']} started {a['tag']} on {a['project'] or '?'}"
                 + (" using the Slaves" if a["distributed"] else ""),
-                "A test of another engineer is running on the Master.", "/servers")
+                "A test of another engineer is running on the Master.", f"/watch/{run}")
     for run, a in before.items():
         if run not in current:
             add("team_run", f"end:{run}", f"{a['user']}'s test {a['tag']} on {a['project'] or '?'} ended",
                 "The Master has a free slot again.", "/runs?scope=team")
     _state["active"] = current
+    if current:
+        try:
+            from . import team
+            for w in team._fetch_remote(list(current), folder="watch"):
+                run = w.get("run") or w.get("id")
+                a = current.get(run)
+                if not a:
+                    continue
+                add("watch", f"watch:{run}",
+                    f"{w.get('by') or a['user']} asks you to monitor {a['tag']} on {a['project'] or '?'}",
+                    (w.get("note") or "").strip()
+                    or "Open the live console, InfluxDB and New Relic of the test.", f"/watch/{run}", "warn")
+        except Exception:  # noqa: BLE001 - watch requests are optional; never break the team check
+            pass
 
 
 def check_repo():

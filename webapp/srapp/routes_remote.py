@@ -62,7 +62,7 @@ def api_servers():
         master = next((i for i in out["instances"] if i["role"] == "master"), None)
         if master and master["state"] == "running" and master["ssm"]:
             try:
-                out["active"] = remote_run.master_active()
+                out["active"] = [dict(a, here=bool(runner.get(a["run"]))) for a in remote_run.master_active()]
                 out["max_runs"] = int(aws.cfg().get("max_runs") or 3)
             except aws.AwsError as exc:
                 out["active_error"] = str(exc)

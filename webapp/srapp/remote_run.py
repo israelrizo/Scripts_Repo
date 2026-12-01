@@ -505,6 +505,34 @@ def resume_all():
 
 
 # --------------------------------------------------------------------------- remote info
+def read_remote_log(run_id, offset=0, chunk=CHUNK):
+    """Read-only view of the console log of ANY run on the Master (also another engineer's).
+    Returns {text, offset, size, rc, alive}. Raises ValueError for a bad id, aws.AwsError on SSM failures."""
+    if not re.match(r"^[0-9a-f]{12}$", str(run_id or "")):
+        raise ValueError("invalid run id")
+    offset, chunk = max(0, int(offset or 0)), max(1, int(chunk))
+    j = _jdir()
+    script = (f'J={q(j)}; RUN={q(run_id)}; L=$J/runs/$RUN.log\n'
+              f'S=$(stat -c %s "$L" 2>/dev/null || stat -f %z "$L" 2>/dev/null || echo 0)\n'
+              f'O={offset}; P=""\n'
+              f'if [ "$O" -eq 0 ] && [ "$S" -gt 65536 ]; then O=$((S-65536)); P=1; fi\n'
+              f'[ -n "$P" ] && printf "@@SKIP@@ %s\\n" "$O"\n'
+              f'tail -c +$((O+1)) "$L" 2>/dev/null | head -c {chunk}\n'
+              f'PID=$(grep -h -E "^[0-9]+ [^ ]+ [^ ]+ $RUN( |$)" "$J"/active.d/* 2>/dev/null | head -1 | cut -d" " -f1)\n'
+              f'A=down; [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null && A=up\n'
+              f'printf "\\n@@META@@ %s %s %s\\n" "$S" "$(cat "$J/runs/$RUN.rc" 2>/dev/null || echo -)" "$A"\n')
+    rc, out, err = aws.run(aws.cfg()["master"], script, timeout=40)
+    m = re.search(r"\n@@META@@ (\d+) (\S+)(?: (up|down))?\s*$", out)
+    if not m:
+        raise aws.AwsError(f"could not read the log of {run_id}: {(err or out).strip()[-150:]}")
+    size, text = int(m.group(1)), out[:m.start()]
+    skipped = re.match(r"@@SKIP@@ (\d+)\n", text)
+    if skipped:
+        offset, text = int(skipped.group(1)), "…\n" + text[skipped.end():]
+    return {"text": text, "offset": offset + min(chunk, max(0, size - offset)), "size": size,
+            "rc": None if m.group(2) == "-" else m.group(2), "alive": m.group(3) != "down"}
+
+
 def master_active():
     """Tests running on the Master right now (any engineer): [{user, tag, run, project, distributed}]."""
     j = _jdir()

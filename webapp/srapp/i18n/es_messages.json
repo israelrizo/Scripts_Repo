@@ -494,5 +494,41 @@
 [
 "Push them on the Git page so the team and the servers get them.",
 "Súbelos con push en la página Git para que el equipo y los servidores los tengan."
+],
+[
+"Requests to monitor a teammate's test",
+"Solicitudes para monitorear la prueba de un compañero"
+],
+[
+"{} asks you to monitor {} on {}",
+"{0} te pide monitorear {1} en {2}"
+],
+[
+"Open the live console, InfluxDB and New Relic of the test.",
+"Abre la consola en vivo, InfluxDB y New Relic de la prueba."
+],
+[
+"That test is not on the Master (it may be old or the AWS session expired).",
+"Esa prueba no está en el Master (puede ser antigua o la sesión de AWS venció)."
+],
+[
+"The project or script of this test is not in your local clone (pull the repository): the live charts are unavailable.",
+"El proyecto o script de esta prueba no está en tu clon local (haz pull del repositorio): las gráficas en vivo no están disponibles."
+],
+[
+"The test is not running, there is nothing to monitor.",
+"La prueba no está en curso, no hay nada que monitorear."
+],
+[
+"Could not publish the request: {}",
+"No se pudo publicar la solicitud: {}"
+],
+[
+"The team was asked to monitor this test ({} Google Chat space(s) and Control Center notifications).",
+"Se pidió al equipo monitorear esta prueba ({} espacio(s) de Google Chat y notificaciones del Control Center)."
+],
+[
+"The team was asked to monitor this test: only Control Center notifications will show it.",
+"Se pidió al equipo monitorear esta prueba: solo se mostrará en las notificaciones del Control Center."
 ]
 ]

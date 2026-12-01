@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Watch {{ run.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="sub"><a href="{{ url_for('runs', scope='team') }}">Team executions</a> / watching</p>
+    <h1><code>{{ run.tag }}</code> <span class="badge {{ run.status }}" id="run-status" role="status" aria-live="polite">{{ tr(run.status) }}</span></h1>
+    <p class="sub">{{ run.project }} · by {{ run.email or run.user }} · started {{ run.started|dt }}
+      {% if run.slaves %} · <span class="chip">{{ run.slaves }} slaves</span>{% elif run.distributed %} · <span class="chip">distributed</span>{% endif %}
+      {% if run.props %} · <span class="mono">{{ run.props|join(' ') }}</span>{% endif %}</p>
+    <p class="sub">👁 You are watching a test launched by another engineer; it runs on the Master and you cannot stop it from here.</p>
+  </div>
+  <div class="actions"><a class="btn" href="{{ url_for('runs', scope='team') }}">← Team executions</a></div>
+</div>
+
+<div class="panel">
+  <h3>Console</h3>
+  <div class="console" id="console" role="log" aria-live="off" aria-label="Execution console" tabindex="0" data-run="{{ run.id }}"></div>
+  <label class="check mt"><input type="checkbox" id="follow" checked> Follow output</label>
+</div>
+
+{% if nr_enabled %}
+<div class="panel mt" id="nr-panel" data-url="{{ url_for('watch_newrelic', run_id=run.id) }}" data-live="{{ 1 if live else 0 }}">
+  <div class="page-head" style="margin-bottom:8px"><h2 style="margin:0">New Relic <span class="muted" style="font-weight:400">· APM services during this run</span></h2>
+    <button type="button" class="btn sm" id="nr-refresh">Refresh</button></div>
+  <div id="nr-body" class="muted">Loading…</div>
+</div>
+{% endif %}
+{% if targets %}
+  {% set t = targets[0] %}
+  <h2 class="mt">Live metrics <span class="muted" style="font-weight:400">· InfluxDB</span></h2>
+  {% with db=t.db, app=t.application, start=started_ms, end=ended_ms, live=live %}
+    {% include "_live.html" %}
+  {% endwith %}
+{% else %}
+  <div class="panel mt muted">{{ targets_note or 'No InfluxDB Backend Listener enabled in this script, live charts unavailable.' }}</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='live.js') }}"></script>
+<script nonce="{{ csp_nonce() }}">SR.followRemote({{ run.id|tojson }});</script>
+{% endblock %}
