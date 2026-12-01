@@ -40,6 +40,7 @@
         {% elif r.result and can('operator') %}<form method="post" action="{{ url_for('team_fetch') }}">{{ csrf() }}<input type="hidden" name="project" value="{{ r.project }}"><input type="hidden" name="result" value="{{ r.result }}"><button class="btn sm" title="Download this report from the Master">⇣ Fetch</button></form>{% endif %}
         {% if r.can_bug and can('operator') %}{% if r.local %}<a class="btn sm danger" href="{{ url_for('result_jira_bug', name=r.project, run_name=r.result, next=request.full_path) }}" title="Failed the acceptance criteria: file a non-functional bug">🐞 Bug</a>{% else %}<button class="btn sm" disabled title="Fetch the report first">🐞 Bug</button>{% endif %}{% endif %}
         {% if r.here %}<a class="btn sm" href="{{ url_for('run_detail', run_id=r.id) }}">Run</a>{% endif %}
+        {% if not r.here and not r.legacy and r.status in ('running','starting','stopping') %}<a class="btn sm" href="{{ url_for('watch_run', run_id=r.id) }}" title="Follow this test live: console, InfluxDB and New Relic">👁 Watch</a>{% endif %}
       </div></td>
     </tr>
   {% else %}<tr><td colspan="9" class="empty">No team executions yet{% if f_project or f_who %} for this filter{% endif %}.</td></tr>{% endfor %}

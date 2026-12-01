@@ -16,5 +16,7 @@
 "Loading…": "Cargando…", "No APM data for this window.": "Sin datos de APM para esta ventana.",
 "No matching tag": "Ningún tag coincide", "Open ↗": "Abrir ↗",
 "Notifications": "Notificaciones", "No notifications.": "Sin notificaciones.", "Mark all as read": "Marcar todo como leído",
-"Desktop alerts enabled.": "Alertas de escritorio activadas."
+"Desktop alerts enabled.": "Alertas de escritorio activadas.",
+"Watch": "Ver",
+"Cannot read the Master right now: {0}. Retrying…": "No se puede leer el Master por ahora: {0}. Reintentando…"
 }

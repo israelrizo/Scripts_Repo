@@ -297,6 +297,23 @@ def _fetch_remote(ids, folder="history", name_re=RUN_ID_RE):
     return recs
 
 
+_rec_cache = {}
+
+
+def remote_record(run_id):
+    """Run record published on the Master by any engineer (None when missing). Cached for 30 s."""
+    hit = _rec_cache.get(run_id)
+    if hit and time.time() - hit[0] < 30:
+        return hit[1]
+    recs = _fetch_remote([run_id]) if RUN_ID_RE.match(run_id or "") else []
+    rec = recs[0] if recs else None
+    _rec_cache[run_id] = (time.time(), rec)
+    if len(_rec_cache) > 50:
+        for k in sorted(_rec_cache, key=lambda k: _rec_cache[k][0])[:25]:
+            _rec_cache.pop(k, None)
+    return rec
+
+
 def _remote_results():
     """Result folders on the Master for every project (covers runs made before the team history existed)."""
     script = (f"cd {q(aws.remote_root())} 2>/dev/null || exit 0\n"

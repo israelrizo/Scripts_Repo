@@ -905,5 +905,6 @@ def admin_users():
 from . import routes_extra  # noqa: E402,F401
 from . import routes_remote  # noqa: E402,F401
 from . import routes_dashboard  # noqa: E402,F401
+from . import routes_watch  # noqa: E402,F401
 
 version.prime()

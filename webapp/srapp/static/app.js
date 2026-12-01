@@ -124,6 +124,43 @@ window.SR = window.SR || {};
     tick();
   };
 
+  // Read-only console of a test launched by another engineer (the log is read from the Master through SSM)
+  SR.followRemote = (runId) => {
+    const el = document.getElementById('console');
+    if (!el) return;
+    let offset = 0, done = false, fails = 0;
+    const follow = document.getElementById('follow');
+    const statusEl = document.getElementById('run-status');
+    const tick = async () => {
+      try {
+        const d = await SR.getJSON(`/api/watch/${encodeURIComponent(runId)}/log?offset=${offset}`);
+        fails = 0;
+        if (d.text) {
+          const near = !follow || follow.checked || el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          const frag = document.createDocumentFragment();
+          d.text.split(/(?<=\n)/).forEach((line) => {
+            const span = document.createElement('span');
+            const c = classify(line); if (c) span.className = c;
+            span.textContent = line; frag.appendChild(span);
+          });
+          el.appendChild(frag);
+          if (near) el.scrollTop = el.scrollHeight;
+        }
+        offset = d.offset;
+        if (statusEl && d.status) { statusEl.textContent = SR.t(d.status); statusEl.className = 'badge ' + d.status; }
+        if (!['running', 'starting', 'stopping'].includes(d.status)) { done = true; SR.liveStop && SR.liveStop(); }
+      } catch (e) {
+        if (++fails === 3) {
+          const span = document.createElement('span'); span.className = 'hl-meta';
+          span.textContent = '### ' + SR.t('Cannot read the Master right now: {0}. Retrying…', e.message) + '\n';
+          el.appendChild(span);
+        }
+      }
+      if (!done) setTimeout(tick, 4000);
+    };
+    tick();
+  };
+
   // ---- servers check dialog ----
   const td = (text, cls) => { const c = document.createElement('td'); c.textContent = text ?? '—'; if (cls) c.className = cls; return c; };
   async function checkServers(tag) {
@@ -201,7 +238,9 @@ window.SR = window.SR || {};
         const max = d.max_runs || 3;
         t.replaceChildren(document.createTextNode('🔒 ' + SR.t('{0}/{1} test slots in use on the Master (one per project):', d.active.length, max)));
         const ul = document.createElement('ul');
-        d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · ' + SR.t('using the Slaves') : ''} (${SR.t('run')} ${a.run})`; ul.append(li); });
+        d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · ' + SR.t('using the Slaves') : ''} (${SR.t('run')} ${a.run})`;
+          if (a.here === false) { const w = document.createElement('a'); w.href = '/watch/' + encodeURIComponent(a.run); w.textContent = SR.t('Watch'); w.className = 'btn sm'; li.append(' ', w); }
+          ul.append(li); });
         t.append(ul);
       }
       else if (d.active_error) t.textContent = d.active_error;
