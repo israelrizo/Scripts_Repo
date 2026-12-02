@@ -48,7 +48,7 @@ esac
 # 1. Extraer nombre y generar timestamp
 SCRIPT_NAME=$(basename "$SCRIPT" .jmx)
 TIMESTAMP=$(date +"%d%m%y_%H%M%S")
-DIR="results/Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}"
+DIR="results/Run_${TIMESTAMP}_${SCRIPT_NAME}"
 
 # 2. Crear carpeta de resultados
 echo "=> Creando directorio: $DIR/html_report"

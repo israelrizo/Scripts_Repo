@@ -44,7 +44,7 @@
 4. **Launch** — takes a Master slot (atomic, `flock`) and starts `run_by_tag.sh <tag>` detached
    (`-R <slave IPs>`, `-G` properties only when distributed).
 5. **Console** — mirrors the remote log to the run page every ~3 s through SSM.
-6. **Report** — packs `results/Ejecucion_…`, downloads it through an SSM tunnel into your clone (the `.jtl` is
+6. **Report** — packs `results/Run_…`, downloads it through an SSM tunnel into your clone (the `.jtl` is
    skipped above *Download .jtl up to (MB)*; it stays on the Master — *Reports → Fetch from Master*).
 7. **Notify** — e-mail from your account over SMTP (report attached), Google Chat spaces, Jira comment; optionally
    stops the servers (only when no other test is running on the Master).

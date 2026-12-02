@@ -21,7 +21,7 @@ Esta matriz detalla los scripts de JMeter para el modulo de **Login**, que cubre
 
 ```bash
 TIMESTAMP=$(date +"%d%m%y_%H%M")
-DIR="results/Ejecucion_${TIMESTAMP}_Login_IniciarSesion_FinalizarSesion"
+DIR="results/Run_${TIMESTAMP}_Login_IniciarSesion_FinalizarSesion"
 mkdir -p "$DIR/html_report"
 
 jmeter -n \

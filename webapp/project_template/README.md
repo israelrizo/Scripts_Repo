@@ -10,7 +10,7 @@ Creado el {{CREATED}} desde la plantilla del JMeter Control Center (`webapp/proj
 ```text
 {{PROJECT_FOLDER}}/
 ├── data/                # Archivos de datos parametrizables (CSV, TXT)
-├── results/             # Resultados: Ejecucion_<DDMMYY_HHMMSS>_<SCRIPT>/ (html_report + .jtl)
+├── results/             # Resultados: Run_<DDMMYY_HHMMSS>_<SCRIPT>/ (html_report + .jtl)
 ├── tests/               # Scripts .jmx organizados por nivel
 ├── run_by_tag.sh        # Ejecutor por tags (diccionario tag -> script)
 ├── run_test.sh          # Ejecucion ad-hoc (-t -u -r -d -e)

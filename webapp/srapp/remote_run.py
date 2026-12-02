@@ -378,7 +378,7 @@ def finish(run_id, rc):
         if m:
             result_dir = Path(m.group(1)).name
     updates = {"returncode": rc}
-    if result_dir and result_dir.startswith("Ejecucion_") and aws.safe_name(result_dir):
+    if result_dir and projects.is_result_name(result_dir) and aws.safe_name(result_dir):
         try:
             collect(meta["project"], result_dir, L, run_id)
             updates["result_dir"] = result_dir
@@ -582,7 +582,7 @@ def remote_results(project, limit=40):
     pdir = projects.project_dir(project)
     rc, out, err = aws.run(aws.cfg()["master"],
                            f"cd {q(aws.remote_root() + '/' + project + '/results')} 2>/dev/null || exit 0\n"
-                           f"ls -1dt Ejecucion_*/ 2>/dev/null | head -{int(limit)} | while read -r d; do "
+                           f"ls -1dt Run_*/ Ejecucion_*/ 2>/dev/null | head -{int(limit)} | while read -r d; do "
                            f'd=${{d%/}}; echo "@@R@@ $d $(du -sm "$d" | cut -f1) $([ -f "$d/html_report/index.html" ] && echo 1 || echo 0)"; done',
                            timeout=60)
     out_list = []

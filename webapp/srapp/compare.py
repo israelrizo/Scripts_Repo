@@ -29,8 +29,8 @@ def set_baseline(project, run_name):
 
 
 def save_baselines(project, data):
-    """Baseline execution per script ({script: Ejecucion_...}); shared with the team as part of the project profile."""
-    clean = {str(k): str(v) for k, v in (data or {}).items() if str(v).startswith("Ejecucion_") and "/" not in str(v)}
+    """Baseline execution per script ({script: Run_...}); shared with the team as part of the project profile."""
+    clean = {str(k): str(v) for k, v in (data or {}).items() if projects.is_result_name(v) and "/" not in str(v)}
     _bpath(project).write_text(json.dumps(clean, indent=2))
 
 
@@ -97,7 +97,7 @@ def to_csv(data):
     w = csv.writer(buf)
     head = ["transaction"]
     for r in data["runs"]:
-        short = r.replace("Ejecucion_", "")
+        short = projects.short_result(r)
         head += [f"{short} samples", f"{short} error_pct", f"{short} avg", f"{short} p90", f"{short} p95",
                  f"{short} p99", f"{short} tps", f"{short} delta_{data['metric']}_pct", f"{short} verdict"]
     w.writerow(head)

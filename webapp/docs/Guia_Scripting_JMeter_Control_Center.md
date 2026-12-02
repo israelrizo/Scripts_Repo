@@ -57,7 +57,7 @@ Una nomenclatura clara y consistente es crucial para la mantenibilidad y para qu
 | `<app>-jmeter-framework/tests/<Modulo>/` | Scripts `.jmx` agrupados por módulo, escenario u optimización. |
 | `<app>-jmeter-framework/data/` | Archivos de datos (CSV/TXT). **Sin credenciales productivas.** |
 | `<app>-jmeter-framework/run_by_tag.sh` | Diccionario de **tags**: cada script ejecutable tiene un tag y sus `EXTRA_ARGS`. |
-| `<app>-jmeter-framework/results/` | Resultados por ejecución (`Ejecucion_<DDMMAA_HHMMSS>_<Script>`). No se versiona. |
+| `<app>-jmeter-framework/results/` | Resultados por ejecución (`Run_<DDMMAA_HHMMSS>_<Script>`; antes `Ejecucion_…`). No se versiona. |
 
 ###  2.2. Convención de nombres
 

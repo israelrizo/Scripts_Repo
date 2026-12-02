@@ -1,6 +1,6 @@
 """Builds the "Plantilla Reporte de Resultados" for one execution and publishes it to Confluence.
 
-Data sources for a result folder results/Ejecucion_<DDMMYY_HHMMSS>_<SCRIPT>/:
+Data sources for a result folder results/Run_<DDMMYY_HHMMSS>_<SCRIPT>/ (Ejecucion_… before Dec 2026):
   * html_report/statistics.json  -> Resultados Generales + per-transaction table
   * InfluxDB (Backend Listener)  -> active users, throughput, errors, response codes, charts
   * web-app run metadata         -> tag, user, -J overrides, console log, exact time window
@@ -133,7 +133,7 @@ def _run_meta(project, run_name):
 
 
 def _script_name(run_name):
-    m = re.match(r"^Ejecucion_\d{6}_\d{6}_(.+)$", run_name)
+    m = re.match(r"^" + projects.RESULT_PREFIX_RE + r"\d{6}_\d{6}_(.+)$", run_name)
     return m.group(1) if m else ""
 
 
@@ -150,7 +150,7 @@ def _find_script(project, run_name, meta):
 def _window(project, run_name, meta):
     if meta and meta.get("started"):
         return int(meta["started"] * 1000) - 5000, int((meta.get("ended") or time.time()) * 1000) + 15000
-    m = re.match(r"^Ejecucion_(\d{6})_(\d{6})_", run_name)
+    m = re.match(r"^" + projects.RESULT_PREFIX_RE + r"(\d{6})_(\d{6})_", run_name)
     start = int(datetime.strptime(m.group(1) + m.group(2), "%d%m%y%H%M%S").timestamp() * 1000) if m else None
     d = projects.result_dir(project, run_name)
     stats = d / "html_report" / "statistics.json"

@@ -294,7 +294,7 @@
 {% if tab == 'results' %}
 <form class="panel" method="get" action="{{ url_for('compare', name=name) }}">
   <div class="page-head" style="margin-bottom:10px">
-    <h2 style="margin:0">Execution reports <span class="muted" style="font-weight:400">· <code>results/Ejecucion_*</code></span></h2>
+    <h2 style="margin:0">Execution reports <span class="muted" style="font-weight:400">· <code>results/Run_*</code></span></h2>
     <div class="actions">{% if aws_mode %}<button type="button" class="btn" id="remote-results-btn" data-url="{{ url_for('remote_results', name=name) }}">⇣ Fetch from Master</button>{% endif %}
     <button class="btn primary">Compare selected</button></div>
   </div>

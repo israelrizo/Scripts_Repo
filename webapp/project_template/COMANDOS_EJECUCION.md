@@ -1,6 +1,6 @@
 # Comandos de Ejecución JMeter — {{APP_NAME}}
 
-La ejecución se basa en **`run_by_tag.sh`**: crea `results/Ejecucion_<TIMESTAMP>_<SCRIPT>/`, ejecuta JMeter en modo non-GUI,
+La ejecución se basa en **`run_by_tag.sh`**: crea `results/Run_<TIMESTAMP>_<SCRIPT>/`, ejecuta JMeter en modo non-GUI,
 genera el `html_report` y comprime el resultado (`.tar.gz`) para CI/CD.
 
 > Todos los comandos se ejecutan desde la raíz de `{{PROJECT_FOLDER}}/`.

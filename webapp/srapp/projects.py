@@ -16,6 +16,18 @@ from .config import Config
 TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$")
 SUBFOLDER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]*(/[A-Za-z0-9][A-Za-z0-9_\-]*)*$")
 PROJECT_RE = re.compile(r"^[a-z0-9][a-z0-9\-]{1,40}$")
+# Result folders: results/Run_<DDMMYY_HHMMSS>_<script> (results/Ejecucion_… before Dec 2026, still recognised)
+RESULT_PREFIXES = ("Run_", "Ejecucion_")
+RESULT_PREFIX_RE = r"(?:Run|Ejecucion)_"
+
+
+def is_result_name(name):
+    return str(name or "").startswith(RESULT_PREFIXES)
+
+
+def short_result(name):
+    """Result folder name without its prefix (for labels)."""
+    return re.sub("^" + RESULT_PREFIX_RE, "", str(name or ""))
 # Only JMeter property style args may be stored in EXTRA_ARGS or passed from the UI.
 PROP_ARG_RE = re.compile(r"^-[JGD][A-Za-z0-9_.\-]+=[A-Za-z0-9_.,:/@%+\-]*$")
 
@@ -504,7 +516,7 @@ def list_results(project, limit=None):
     rdir = base / "results"
     if not rdir.exists():
         return []
-    dirs = sorted((d for d in rdir.iterdir() if d.is_dir() and d.name.startswith("Ejecucion_")),
+    dirs = sorted((d for d in rdir.iterdir() if d.is_dir() and is_result_name(d.name)),
                   key=lambda d: d.stat().st_mtime, reverse=True)
     if limit:
         dirs = dirs[:limit]
@@ -556,7 +568,7 @@ def longpath(p):
 
 
 def result_dir(project, run_name):
-    if not run_name.startswith("Ejecucion_") or "/" in run_name:
+    if not is_result_name(run_name) or "/" in run_name:
         raise ProjectError("Unknown result")
     d = safe_path(project, f"results/{run_name}")
     if not d.is_dir():

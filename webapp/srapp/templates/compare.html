@@ -10,9 +10,9 @@
 
 <form class="panel toolbar" method="get">
   <div class="field" style="flex:2;min-width:260px"><label>Baseline</label>
-    <select name="base">{% for r in all_results %}<option value="{{ r.name }}" {{ 'selected' if data and r.name == data.base }}>{{ r.name.replace('Ejecucion_','') }}{{ ' ★' if r.name in baselines.values() }}</option>{% endfor %}</select></div>
+    <select name="base">{% for r in all_results %}<option value="{{ r.name }}" {{ 'selected' if data and r.name == data.base }}>{{ r.name.replace('Ejecucion_','').replace('Run_','') }}{{ ' ★' if r.name in baselines.values() }}</option>{% endfor %}</select></div>
   <div class="field" style="flex:3;min-width:260px"><label>Compare with (Ctrl/⌘ for several)</label>
-    <select name="r" multiple size="4">{% for r in all_results %}<option value="{{ r.name }}" {{ 'selected' if data and r.name in data.runs[1:] }}>{{ r.name.replace('Ejecucion_','') }}</option>{% endfor %}</select></div>
+    <select name="r" multiple size="4">{% for r in all_results %}<option value="{{ r.name }}" {{ 'selected' if data and r.name in data.runs[1:] }}>{{ r.name.replace('Ejecucion_','').replace('Run_','') }}</option>{% endfor %}</select></div>
   <div class="field"><label>Metric</label><select name="metric">{% for m in ['p95','avg','p90','p99'] %}<option {{ 'selected' if data and data.metric == m }}>{{ m }}</option>{% endfor %}</select></div>
   <div class="field" style="min-width:120px"><label>Threshold %</label><input type="number" name="thr" value="{{ data.threshold|int if data else 10 }}" min="1" max="200"></div>
   <button class="btn primary">Compare</button>
@@ -25,7 +25,7 @@
 <div class="grid kpis mt">
   {% for r in data.runs[1:] %}{% set t = data.stats[r].get('Total', {}) %}{% set c = data.counts[r] %}
   <div class="kpi {{ 'bad' if c.regressed else 'good' }}">
-    <div class="label mono">{{ r.replace('Ejecucion_','')[:22] }}</div>
+    <div class="label mono">{{ r.replace('Ejecucion_','').replace('Run_','')[:22] }}</div>
     <div class="value">{{ c.regressed }} <span style="font-size:13px;font-weight:500">regressed</span></div>
     <div class="hint">{{ c.improved }} improved · {{ c.same }} unchanged</div>
   </div>
@@ -48,7 +48,7 @@
 
 <div class="panel mt"><div class="table-wrap"><table>
   <thead>
-    <tr><th rowspan="2">Transaction</th>{% for r in data.runs %}<th colspan="{{ 3 if loop.first else 4 }}" style="text-align:center" class="mono">{% if loop.first %}<span class="pill base">BASE</span> {% endif %}{{ r.replace('Ejecucion_','')[:22] }}</th>{% endfor %}</tr>
+    <tr><th rowspan="2">Transaction</th>{% for r in data.runs %}<th colspan="{{ 3 if loop.first else 4 }}" style="text-align:center" class="mono">{% if loop.first %}<span class="pill base">BASE</span> {% endif %}{{ r.replace('Ejecucion_','').replace('Run_','')[:22] }}</th>{% endfor %}</tr>
     <tr>{% for r in data.runs %}<th class="num">Samples</th><th class="num">Err %</th><th class="num">{{ data.metric }}</th>{% if not loop.first %}<th class="num">Δ</th>{% endif %}{% endfor %}</tr>
   </thead>
   <tbody>

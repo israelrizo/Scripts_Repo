@@ -17,4 +17,5 @@ __pycache__/
 # Results are produced on the Master and downloaded by the Control Center; never part of the repo sync
 .jmcc/
 */results/Ejecucion_*/
+*/results/Run_*/
 */results/*.tar.gz

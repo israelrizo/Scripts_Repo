@@ -50,7 +50,7 @@ fi
 # 1. Extraer nombre y generar timestamp
 SCRIPT_NAME=$(basename "$SCRIPT" .jmx)
 TIMESTAMP=$(date +"%d%m%y_%H%M%S")
-DIR="results/Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}"
+DIR="results/Run_${TIMESTAMP}_${SCRIPT_NAME}"
 
 # 2. Crear carpeta de resultados
 echo "=> Creando directorio: $DIR/html_report"
@@ -74,7 +74,7 @@ RC=$?
 
 echo "=========================================================="
 if [ $RC -eq 0 ]; then
-    (cd results && tar -czf "Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}.tar.gz" "Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}")
+    (cd results && tar -czf "Run_${TIMESTAMP}_${SCRIPT_NAME}.tar.gz" "Run_${TIMESTAMP}_${SCRIPT_NAME}")
     echo "=> Prueba Finalizada. Resultados guardados en: $DIR"
 else
     echo "=> JMeter terminó con código $RC. Resultados guardados en: $DIR"

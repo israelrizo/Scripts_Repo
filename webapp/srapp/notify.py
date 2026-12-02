@@ -100,7 +100,7 @@ MOCK = {
     "run_url": "http://localhost:8090/runs/abc123def456", "report_url": "http://localhost:8090/p/…/report/",
     "grafana_url": "http://localhost:3000/d/jmeter/jmeter?var-application=BASEINET_QA",
     "confluence_url": "https://bancobase.atlassian.net/wiki/spaces/QAPERF/pages/123456",
-    "jira_url": "https://bancobase.atlassian.net/browse/PERF-123", "result_dir": "Ejecucion_061126_210004_SCRIPT09",
+    "jira_url": "https://bancobase.atlassian.net/browse/PERF-123", "result_dir": "Run_061126_210004_SCRIPT09",
     "totals": {"samples": 482113, "errors": 1205, "error_pct": 0.25, "success_pct": 99.75, "avg": 184.2,
                "p90": 310.0, "p95": 412.0, "p99": 980.0, "max": 5210, "tps": 199.4, "duration_s": 2423},
     "worst": [{"name": "T05_CdGetMovimientos", "samples": 96000, "error_pct": 0.8, "avg": 420.0, "p95": 1180.0},
