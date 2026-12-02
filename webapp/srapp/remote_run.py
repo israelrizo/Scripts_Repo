@@ -12,6 +12,7 @@ Pipeline of a test run:
   7. finish    notifications, optional stop of the servers
 Server maintenance jobs (start / stop / sync / health / SSO login) run as "ops" with the same console page.
 """
+import os
 import re
 import shlex
 import shutil
@@ -402,6 +403,32 @@ def finish(run_id, rc):
             L(f"WARNING: could not stop the servers: {exc}")
 
 
+def safe_extract(tf, base, top):
+    """Unpack a result archive under `base`, building every path from pathlib parts: tarfile joins member names with
+    '/', which a Windows \\?\ long path rejects (WinError 123). Names are checked lexically too: everything must
+    sit under `top`, with no absolute path, drive letter, '..', link or device."""
+    for member in tf.getmembers():
+        name = member.name.replace("\\", "/")
+        parts = [x for x in name.split("/") if x not in ("", ".")]
+        if name.startswith("/") or ":" in name or ".." in parts or not parts or parts[0] != top:
+            raise Abort("unsafe path in archive")
+        if member.issym() or member.islnk() or member.isdev():
+            raise Abort("unsafe entry in archive")
+        target = base.joinpath(*parts)
+        if member.isdir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        if not member.isfile():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tf.extractfile(member) as src, open(target, "wb") as out:
+            shutil.copyfileobj(src, out, 1024 * 1024)
+        try:
+            os.utime(target, (member.mtime, member.mtime))
+        except (OSError, OverflowError, ValueError):
+            pass
+
+
 def collect(project, result_dir, L, token=None, include_jtl=True):
     """tar the result folder on the Master, download it through SSM and unpack it into the local clone."""
     c = aws.cfg()
@@ -436,15 +463,7 @@ tar -czf {q(outbox)}/{q(result_dir)}.tar.gz $EX {q(result_dir)} && echo "@@TAR@@
         aws.fetch_file(master, outbox, f"{result_dir}.tar.gz", local_tar, L)
         with tarfile.open(local_tar) as tf:
             base = tmpdir / "x"
-            for member in tf.getmembers():
-                # lexical check (resolve() would drop the \\?\ prefix on Windows)
-                name = member.name.replace("\\", "/")
-                parts = [x for x in name.split("/") if x not in ("", ".")]
-                if name.startswith("/") or ":" in name or ".." in parts or not parts or parts[0] != result_dir:
-                    raise Abort("unsafe path in archive")
-                if member.issym() or member.islnk() or member.isdev():
-                    raise Abort("unsafe entry in archive")
-            tf.extractall(base)
+            safe_extract(tf, base, result_dir)
         src = base / result_dir
         if not src.is_dir():
             raise Abort("archive does not contain the result folder")
