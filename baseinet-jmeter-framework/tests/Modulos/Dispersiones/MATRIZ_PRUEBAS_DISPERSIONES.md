@@ -20,7 +20,7 @@ Esta matriz detalla los scripts de JMeter para el modulo de **Dispersiones**, qu
 
 ```bash
 TIMESTAMP=$(date +"%d%m%y_%H%M")
-DIR="results/Ejecucion_${TIMESTAMP}_Dispersiones_DestIndividual_CRUD"
+DIR="results/Run_${TIMESTAMP}_Dispersiones_DestIndividual_CRUD"
 mkdir -p "$DIR/html_report"
 
 jmeter -n \

@@ -17,5 +17,5 @@
 4. Ventana de prueba acordada con el equipo del aplicativo.
 
 ## Notas de Operación
-- Resultados: `results/Ejecucion_<TIMESTAMP>_<SCRIPT_NAME>/` (`html_report/` + `resultado_<TIMESTAMP>.jtl`).
+- Resultados: `results/Run_<TIMESTAMP>_<SCRIPT_NAME>/` (`html_report/` + `resultado_<TIMESTAMP>.jtl`).
 - *Stop* en la web = apagado ordenado (el reporte HTML se genera); *Kill* = corte inmediato (sin reporte).

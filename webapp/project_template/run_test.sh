@@ -35,7 +35,7 @@ done
 
 SCRIPT_NAME=$(basename "$SCRIPT_PATH" .jmx)
 TIMESTAMP=$(date +"%d%m%y_%H%M%S")
-DIR="results/Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}"
+DIR="results/Run_${TIMESTAMP}_${SCRIPT_NAME}"
 mkdir -p "$DIR/html_report"
 
 echo "====================================================="
@@ -70,8 +70,8 @@ echo "Resultados crudos: $DIR/resultado_${TIMESTAMP}.jtl"
 echo "Reporte HTML:      $DIR/html_report/index.html"
 echo "====================================================="
 
-TAR_NAME="Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}.tar.gz"
-(cd results && tar -czf "$TAR_NAME" "Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}")
+TAR_NAME="Run_${TIMESTAMP}_${SCRIPT_NAME}.tar.gz"
+(cd results && tar -czf "$TAR_NAME" "Run_${TIMESTAMP}_${SCRIPT_NAME}")
 echo "Artefacto comprimido listo para recoleccion del Pipeline: results/$TAR_NAME"
 
 # --- Automatización Post-Ejecución ---

@@ -26,7 +26,7 @@ from .config import Config
 
 q = shlex.quote
 RUN_ID_RE = re.compile(r"^[0-9a-f]{12}$")
-RESULT_RE = re.compile(r"^([a-z0-9][a-z0-9\-]{1,40})/results/(Ejecucion_[^/\s]+)$")
+RESULT_RE = re.compile(r"^([a-z0-9][a-z0-9\-]{1,40})/results/((?:Run|Ejecucion)_[^/\s]+)$")
 LIST_LIMIT = 600          # most recent records listed per sync (fits the 24 KB SSM output limit)
 BATCH = 20                # records per SSM command (gzip + base64 must stay under 24 KB)
 _lock = threading.Lock()
@@ -317,7 +317,7 @@ def remote_record(run_id):
 def _remote_results():
     """Result folders on the Master for every project (covers runs made before the team history existed)."""
     script = (f"cd {q(aws.remote_root())} 2>/dev/null || exit 0\n"
-              "ls -1dt */results/Ejecucion_*/ 2>/dev/null | head -250 | while read -r d; do d=${d%/}; "
+              "ls -1dt */results/Run_*/ */results/Ejecucion_*/ 2>/dev/null | head -250 | while read -r d; do d=${d%/}; "
               'echo "@@R@@ $d $([ -f "$d/html_report/index.html" ] && echo 1 || echo 0)"; done')
     rc, out, err = aws.run(aws.cfg()["master"], script, timeout=60)
     found = []
@@ -329,7 +329,7 @@ def _remote_results():
 
 
 def _started_from_name(rd):
-    m = re.match(r"^Ejecucion_(\d{6})_(\d{6})_", rd)
+    m = re.match(r"^(?:Run|Ejecucion)_(\d{6})_(\d{6})_", rd)
     try:
         return datetime.strptime(m.group(1) + m.group(2), "%d%m%y%H%M%S").timestamp() if m else None
     except ValueError:

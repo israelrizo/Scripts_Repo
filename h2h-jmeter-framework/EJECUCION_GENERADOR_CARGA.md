@@ -54,7 +54,7 @@ Prueba de escalabilidad del microservicio BDT (`apibdt`). Cubre los siguientes e
 
 ## Notas de Operación
 
-- Los resultados se guardan automáticamente en `results/Ejecucion_<TIMESTAMP>_<SCRIPT_NAME>/`
+- Los resultados se guardan automáticamente en `results/Run_<TIMESTAMP>_<SCRIPT_NAME>/`
 - El HTML report se genera en `results/.../html_report/`
 - El archivo `.jtl` queda disponible para análisis posterior en `results/.../resultado_<TIMESTAMP>.jtl`
 - El Backend Listener está configurado para enviar métricas a InfluxDB (`BDT_QA`) en tiempo real

@@ -72,7 +72,7 @@ def filed(project):
 
 def save_filed(project, data):
     clean = {k: v for k, v in (data or {}).items()
-             if isinstance(v, dict) and str(k).startswith("Ejecucion_") and "/" not in str(k)
+             if isinstance(v, dict) and projects.is_result_name(k) and "/" not in str(k)
              and atlassian.ISSUE_RE.match(str(v.get("key") or ""))}
     _store_path(project).write_text(json.dumps(clean, indent=2, ensure_ascii=False))
 

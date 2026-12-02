@@ -674,8 +674,8 @@ def set_baseline(name, run_name):
 
 
 def _result_window(run_name):
-    """Ejecucion_DDMMYY_HHMMSS_<script> -> (start_ms) in generator local time."""
-    m = re.match(r"^Ejecucion_(\d{6})_(\d{6})_", run_name)
+    """Run_DDMMYY_HHMMSS_<script> (or Ejecucion_…) -> (start_ms) in generator local time."""
+    m = re.match(r"^" + projects.RESULT_PREFIX_RE + r"(\d{6})_(\d{6})_", run_name)
     if not m:
         return None
     return int(datetime.strptime(m.group(1) + m.group(2), "%d%m%y%H%M%S").timestamp() * 1000)

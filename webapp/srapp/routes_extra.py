@@ -345,7 +345,7 @@ def result_jira_bug(name, run_name):
     """Bug for any execution whose report is on this computer, including the team's (Executions → Team)."""
     from . import aws, bugs
     _project_or_404(name)
-    if not run_name.startswith("Ejecucion_") or not aws.safe_name(run_name):
+    if not projects.is_result_name(run_name) or not aws.safe_name(run_name):
         abort(400)
     try:
         meta = bugs.meta_for_result(name, run_name)

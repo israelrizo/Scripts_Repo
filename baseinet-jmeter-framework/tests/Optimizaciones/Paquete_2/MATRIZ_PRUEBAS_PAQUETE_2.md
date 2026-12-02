@@ -24,7 +24,7 @@ Esta matriz detalla los scripts de JMeter para el **Paquete 2** del modulo de Op
 
 ```bash
 TIMESTAMP=$(date +"%d%m%y_%H%M")
-DIR="results/Ejecucion_${TIMESTAMP}_P2_Metodos_General"
+DIR="results/Run_${TIMESTAMP}_P2_Metodos_General"
 mkdir -p "$DIR/html_report"
 
 jmeter -n \

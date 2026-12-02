@@ -22,7 +22,7 @@ Esta matriz detalla los scripts de JMeter para el modulo de **Disaster Recovery 
 
 ```bash
 TIMESTAMP=$(date +"%d%m%y_%H%M")
-DIR="results/Ejecucion_${TIMESTAMP}_DRP_FlujoCritico"
+DIR="results/Run_${TIMESTAMP}_DRP_FlujoCritico"
 mkdir -p "$DIR/html_report"
 
 jmeter -n \

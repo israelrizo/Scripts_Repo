@@ -29,10 +29,10 @@ from . import aws
 from .config import Config
 
 EXCLUDES = [".git/", ".jmcc/", ".venv/", "webapp/instance/", "__pycache__/", "*.pyc", ".DS_Store", "Thumbs.db",
-            "/*/results/Ejecucion_*/", "/*/results/*.tar.gz", "/*/results/*.zip", "*.log.lck"]
+            "/*/results/Ejecucion_*/", "/*/results/Run_*/", "/*/results/*.tar.gz", "/*/results/*.zip", "*.log.lck"]
 _SKIP_DIRS = {".git", ".jmcc", ".venv", "__pycache__", "node_modules"}
 _SKIP_FILES = re.compile(r"(\.pyc|\.DS_Store|Thumbs\.db|\.log\.lck)$")
-_RESULT_RE = re.compile(r"^[^/]+/results/(Ejecucion_[^/]*(/|$)|[^/]+\.(tar\.gz|zip)$)")
+_RESULT_RE = re.compile(r"^[^/]+/results/((?:Run|Ejecucion)_[^/]*(/|$)|[^/]+\.(tar\.gz|zip)$)")
 NOWIN = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
 _prepared = {}          # instance id -> (time, uses_rsync) : key installed recently
 _plock = threading.Lock()
@@ -411,7 +411,7 @@ def _rsync(iid, mirror, log, timeout, only=None, skip=()):
     if only:
         jobs = []
         for rel in only:
-            ex = list(EXCLUDES[:6]) + ["/results/Ejecucion_*/", "/results/*.tar.gz", "/results/*.zip", "*.log.lck"] \
+            ex = list(EXCLUDES[:6]) + ["/results/Ejecucion_*/", "/results/Run_*/", "/results/*.tar.gz", "/results/*.zip", "*.log.lck"] \
                 if "/" not in rel and rel != "webapp" else list(EXCLUDES)
             jobs.append((rel, ex))
     else:

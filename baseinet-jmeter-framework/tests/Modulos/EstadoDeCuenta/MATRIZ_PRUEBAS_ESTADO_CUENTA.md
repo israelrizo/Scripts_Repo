@@ -20,7 +20,7 @@ Esta matriz detalla los scripts de JMeter para el modulo de **Estado de Cuenta**
 
 ```bash
 TIMESTAMP=$(date +"%d%m%y_%H%M")
-DIR="results/Ejecucion_${TIMESTAMP}_EdoCuenta_Login_Mov"
+DIR="results/Run_${TIMESTAMP}_EdoCuenta_Login_Mov"
 mkdir -p "$DIR/html_report"
 
 jmeter -n \

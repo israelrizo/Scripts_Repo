@@ -296,7 +296,7 @@ window.SR = window.SR || {};
     if (!el || !window.Chart) return;
     const d = JSON.parse(el.textContent);
     const muted = css('--muted'), grid = css('--border');
-    const short = (r) => r.replace(/^Ejecucion_/, '').slice(0, 13);
+    const short = (r) => r.replace(/^(Run|Ejecucion)_/, '').slice(0, 13);
     const axes = { x: { ticks: { color: muted }, grid: { color: grid } }, y: { beginAtZero: true, ticks: { color: muted }, grid: { color: grid } } };
     const base = { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: muted, boxWidth: 12 } } } };
     const tx = d.rows.filter((r) => r.name !== 'Total');

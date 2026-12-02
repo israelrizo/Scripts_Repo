@@ -47,7 +47,7 @@ SCRIPT_NAME=$(basename "$SCRIPT_PATH" .jmx)
 
 # Crear carpeta de resultados
 TIMESTAMP=$(date +"%d%m%y_%H%M%S")
-DIR="results/Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}"
+DIR="results/Run_${TIMESTAMP}_${SCRIPT_NAME}"
 mkdir -p "$DIR/html_report"
 
 echo "====================================================="
@@ -80,8 +80,8 @@ if [ $? -eq 0 ]; then
     echo "====================================================="
     
     # Comprimir resultados para exportar al Pipeline CI/CD facilmente
-    TAR_NAME="Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}.tar.gz"
-    cd results/ && tar -czf "$TAR_NAME" "Ejecucion_${TIMESTAMP}_${SCRIPT_NAME}" && cd ..
+    TAR_NAME="Run_${TIMESTAMP}_${SCRIPT_NAME}.tar.gz"
+    cd results/ && tar -czf "$TAR_NAME" "Run_${TIMESTAMP}_${SCRIPT_NAME}" && cd ..
     
     echo "Artefacto comprimido listo para recoleccion del Pipeline: results/$TAR_NAME"
     
