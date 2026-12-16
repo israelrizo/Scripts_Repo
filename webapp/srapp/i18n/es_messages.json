@@ -1,5 +1,37 @@
 [
 [
+"{} was short of resources in {} % of the readings (CPU up to {} %): part of the times may be the generator's, not the system's.",
+"Al generador {} le faltaron recursos en {} % de las lecturas (CPU hasta {} %): parte de los tiempos puede ser suya y no del sistema."
+],
+[
+"Only {} requests: the percentiles depend on a handful of them. Run it longer before comparing.",
+"Solo {} peticiones: los percentiles dependen de unas cuantas. Córrela más tiempo antes de comparar."
+],
+[
+"{}: fewer than {} requests, their percentiles say little.",
+"{}: menos de {} peticiones, sus percentiles dicen poco."
+],
+[
+"{} % of the requests failed and their times are in the averages and percentiles: do not read them as the speed of the system.",
+"Falló {} % de las peticiones y sus tiempos están en los promedios y percentiles: no los leas como la velocidad del sistema."
+],
+[
+"The live charts counted {} times the real requests ({} against {}): the listener also counts the transaction controllers. For requests and throughput use the HTML report.",
+"Las gráficas en vivo contaron {} veces las peticiones reales ({} contra {}): el listener también cuenta los Transaction Controllers. Para peticiones y throughput usa el reporte HTML."
+],
+[
+"InfluxDB received {} % of the requests: the live charts of this test are incomplete. The HTML report has them all.",
+"InfluxDB recibió {} % de las peticiones: las gráficas en vivo de esta prueba están incompletas. El reporte HTML las tiene todas."
+],
+[
+"The p95 of the live charts ({} ms) is that of the worst moment; the p95 of the whole test is {} ms.",
+"El p95 de las gráficas en vivo ({} ms) es el del peor momento; el p95 de toda la prueba es {} ms."
+],
+[
+"With the same users the system became {} times slower and JMeter sent {} % fewer requests: it waits for each answer, so real users would have waited more than these percentiles say.",
+"Con los mismos usuarios el sistema se volvió {} veces más lento y JMeter envió {} % menos peticiones: espera cada respuesta, así que los usuarios reales habrían esperado más de lo que dicen estos percentiles."
+],
+[
 "p95 > {} ms or errors > {} % during {} s (after {} s of warm-up)",
 "p95 > {} ms o errores > {} % durante {} s (después de {} s de calentamiento)"
 ],

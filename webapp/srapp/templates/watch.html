@@ -15,6 +15,7 @@
 </div>
 
 {% if run.auto_stop %}<div class="flash error"><b>Stopped by itself, over the limit:</b> {{ tr(run.auto_stop) }}</div>{% endif %}
+{% if run.measure is defined and run.measure is not none %}{% with alerts=run.measure %}{% include "_measure.html" %}{% endwith %}{% endif %}
 <div class="panel">
   <h3>Console</h3>
   <div class="console" id="console" role="log" aria-live="off" aria-label="Execution console" tabindex="0" data-run="{{ run.id }}"></div>

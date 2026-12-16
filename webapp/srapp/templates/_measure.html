@@ -1,0 +1,8 @@
+{# What to check before trusting the numbers of a finished run. Needs: alerts (list, may be empty) #}
+{% if alerts %}
+<details class="panel measure" {{ 'open' if alerts|selectattr('level', 'equalto', 'warn')|list }}>
+  <summary><b>Check the measurement</b> <span class="chip">{{ alerts|length }}</span></summary>
+  <ul class="q-list">{% for a in alerts %}<li class="sev-{{ 'warn' if a.level == 'warn' else 'info' }}">{{ tr(a.text) }}</li>{% endfor %}</ul>
+  <p class="hint">They do not change the result or the verdict.</p>
+</details>
+{% else %}<p class="status-strip"><span class="badge up">Measurement reviewed: nothing strange found</span></p>{% endif %}

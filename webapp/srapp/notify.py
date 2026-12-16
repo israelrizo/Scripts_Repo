@@ -42,7 +42,8 @@ def run_summary(meta):
         "script": meta.get("script", ""), "status": meta.get("status"), "user": meta.get("email") or meta.get("user"),
         "started": _fmt_dt(meta.get("started")), "ended": _fmt_dt(meta.get("ended")), "duration": _duration(meta),
         "props": " ".join(meta.get("props") or []), "slaves": meta.get("remote_hosts") or [],
-        "jira": meta.get("jira") or "", "notes": meta.get("notes") or "", "auto_stop": i18n.translate(meta.get("auto_stop") or "", "es"),
+        "jira": meta.get("jira") or "", "notes": meta.get("notes") or "", "measure": [i18n.translate(a["text"], "es") for a in meta.get("measure") or [] if a["level"] == "warn"],
+        "auto_stop": i18n.translate(meta.get("auto_stop") or "", "es"),
         "run_url": f"{base_url}/runs/{meta['id']}", "totals": None, "worst": [], "checks": [], "verdict": "",
         "report_url": "", "grafana_url": "", "confluence_url": "", "jira_url": "", "result_dir": meta.get("result_dir"),
         "newrelic": _nr_rows(meta.get("newrelic")),
@@ -242,6 +243,9 @@ def chat_payload(event, s):
         widgets.append({"decoratedText": {"topLabel": "Resultados", "text": kpi, "wrapText": True}})
         for name, expected, actual, ok in s.get("checks", []):
             widgets.append({"decoratedText": {"topLabel": name, "text": f"{'✅' if ok else '❌'} {actual} (criterio {expected})"}})
+        for text in s.get("measure") or []:
+            lines.append(f"🔎 Revisar la medición: {text}")
+            widgets.append({"decoratedText": {"topLabel": "Revisar la medición", "text": text, "wrapText": True}})
         for a in s.get("newrelic", [])[:5]:
             txt = (f"{a['rpm']} rpm · prom {a['avg_ms']} ms · p95 {a['p95_ms']} ms · error {a['error_pct']} %"
                    + (f" · CPU {a['cpu']} %" if a.get("cpu") is not None else ""))
