@@ -95,6 +95,13 @@ While a test runs, `srapp/health.py` reads CPU, memory, ports, disk, network and
 and the Slaves in use every 30 s through SSM. The run page and the page to watch a teammate's test show them; a problem in
 two readings in a row is written in the console. The limits are rules of thumb (CPU 80 %, see `LIMITS`).
 
+## Review of the measurement
+
+When a test ends `srapp/measure.py` compares JMeter's report, InfluxDB and the health of the generators and warns about
+numbers that mislead: a saturated generator, too few requests, failed requests in the averages, transaction controllers
+counted twice in the live charts, points lost by InfluxDB, and users that waited more than the percentiles say because
+JMeter slowed down with the system. It never changes the result or the verdict.
+
 ## Layout
 
 ```text

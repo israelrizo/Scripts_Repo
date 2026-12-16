@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import aws, gitops, health, projects, push_sync, runner, settings
+from . import aws, gitops, health, measure, projects, push_sync, runner, settings
 from .config import Config
 
 q = shlex.quote
@@ -464,6 +464,15 @@ def finish(run_id, rc):
             L(f"WARNING: results not downloaded ({exc}). They stay on the Master; use Reports → Fetch from Master.")
             updates["result_remote_only"] = result_dir
     meta = runner.update(run_id, status=status, ended=time.time(), **updates)
+    try:
+        found = measure.of_run(meta)
+        if found is not None:
+            meta = runner.update(run_id, measure=found)
+            for a in found:
+                if a["level"] == "warn":
+                    L(f"CHECK THE MEASUREMENT: {a['text']}")
+    except Exception as exc:  # noqa: BLE001 - informative: the result is what it is
+        L(f"the measurement could not be reviewed: {type(exc).__name__}: {exc}")
     L(f"run {status} (exit {rc})")
     runner._fire("end", meta)
     if meta.get("stop_after"):

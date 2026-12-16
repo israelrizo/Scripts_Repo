@@ -278,6 +278,9 @@ dialog.quick input[type=search] { font-size: 1rem; padding: .6875rem .75rem; }
 @container page (min-width: 36rem) { .grid.kpis:has(> :nth-child(7):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @container page (min-width: 64rem) { .grid.kpis:has(> :nth-child(7):last-child) { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 
+.measure { margin-bottom: 1rem; }
+.measure summary { cursor: pointer; }
+
 /* load generators of a run */
 .gens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .gen { border: 1px solid var(--border); border-radius: var(--radius-s); padding: .75rem; }

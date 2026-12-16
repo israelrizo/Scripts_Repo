@@ -994,5 +994,8 @@
 "errors": "errores",
 "Load generators": "Generadores de carga",
 "Waiting for the first reading…": "Esperando la primera lectura…",
-"Read every 30 s. If a generator is short of CPU, memory or ports, the times may be its own and not those of the system.": "Se leen cada 30 s. Si a un generador le falta CPU, memoria o puertos, los tiempos pueden ser suyos y no del sistema."
+"Read every 30 s. If a generator is short of CPU, memory or ports, the times may be its own and not those of the system.": "Se leen cada 30 s. Si a un generador le falta CPU, memoria o puertos, los tiempos pueden ser suyos y no del sistema.",
+"Check the measurement": "Revisa la medición",
+"They do not change the result or the verdict.": "No cambian el resultado ni el veredicto.",
+"Measurement reviewed: nothing strange found": "Medición revisada: nada extraño"
 }
