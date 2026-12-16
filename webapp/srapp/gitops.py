@@ -8,9 +8,11 @@ import re
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 from .config import Config
+from .repolock import RepoBusy, hold
 
 SAFE_PATH = re.compile(r"^[A-Za-z0-9_.\-/ ]+$")
 
@@ -100,9 +102,18 @@ def _busy_state():
 def pull():
     """Bring the team's latest scripts and tags, keeping what is only on this computer: commits not pushed are
     replayed on top and uncommitted edits are put back. run_by_tag.sh is merged tag by tag. All or nothing: on a real
-    conflict the clone is left exactly as it was. A copy of the edits stays in refs/jmcc/backup."""
+    conflict the clone is left exactly as it was. A copy of the edits stays in refs/jmcc/backup.
+    The download runs without the repository lock, so a slow network never blocks saving a tag."""
     with _pull_lock:
-        return _pull()
+        br = branch()
+        if br == "HEAD":
+            raise GitError("The local repository is in detached HEAD; check out a branch first")
+        _git("fetch", "--quiet", "origin", br, timeout=120)
+        try:
+            with hold():
+                return _pull()
+        except RepoBusy as exc:
+            raise GitError(str(exc))
 
 
 def _pull():
@@ -111,7 +122,6 @@ def _pull():
         raise GitError("The local repository is in detached HEAD; check out a branch first")
     if _busy_state():
         raise GitError("There is an unfinished merge or rebase in this folder; finish or abort it with git first")
-    _git("fetch", "--quiet", "origin", br, timeout=120)
     up = f"origin/{br}"
     behind, ahead = map(int, _git("rev-list", "--left-right", "--count", f"{up}...HEAD").split())
     if not behind:
@@ -140,12 +150,27 @@ def _pull():
         _git("update-ref", "refs/jmcc/backup", edits)
 
     def restore():
-        _git("rebase", "--abort", check=False)
-        _git("reset", "--hard", "--quiet", start)
-        if edits:
-            _git("stash", "apply", "--quiet", "--index", edits)
+        """Back to how the clone was. Returns what could not be put back (a file open in JMeter on Windows), or None."""
+        problem = None
+        for wait in (0, 1, 3):   # a program may hold a file only for a moment
+            time.sleep(wait)
+            try:
+                if _busy_state():
+                    _git("rebase", "--abort", check=False)
+                _git("reset", "--hard", "--quiet", start)
+                if edits:
+                    _git("stash", "apply", "--quiet", "--index", edits)
+                problem = None
+                break
+            except (GitError, OSError, subprocess.TimeoutExpired) as exc:
+                problem = " ".join(str(exc).split())[-250:]
         for f, data in same.items():
-            (Config.REPO_ROOT / f).write_bytes(data)
+            try:
+                (Config.REPO_ROOT / f).parent.mkdir(parents=True, exist_ok=True)
+                (Config.REPO_ROOT / f).write_bytes(data)
+            except OSError as exc:
+                problem = problem or str(exc)
+        return problem
 
     try:
         for f in same:
@@ -161,14 +186,40 @@ def _pull():
             _git("reset", "--quiet")   # leave them as plain uncommitted edits
     except (GitError, OSError, subprocess.TimeoutExpired) as exc:
         files = _unmerged()
-        restore()
+        problem = restore()
+        if problem:
+            cmd = f"git reset --hard {start[:12]}"
+            if edits:   # its own name: the next pull reuses refs/jmcc/backup
+                rescue = f"refs/jmcc/rescue-{time.strftime('%Y%m%d-%H%M%S')}"
+                _git("update-ref", rescue, edits, check=False)
+                cmd += f" && git stash apply {rescue}"
+            raise GitError("The pull failed and your files could not be put back as they were. Your changes are saved in "
+                           f"git. Close JMeter and any program using the scripts, then run in the repository folder: {cmd}"
+                           f" — Detail: {problem}")
         if files:
             raise GitError(f"You and a teammate changed the same thing in: {', '.join(files[:5])}. Nothing was changed "
                            "on this computer. To keep the team's version, undo your change (for a tag: remove it here) and "
                            f"pull again. Detail: {' '.join(str(exc).split())[-250:]}")
         raise GitError(f"Pull failed, nothing was changed on this computer: {exc}")
-    return (f"Updated: {behind} commit(s) from the team" + (f", {ahead} of yours on top" if ahead else "")
-            + (", your uncommitted changes kept" if edits else "") + ".")
+    msg = (f"Updated: {behind} commit(s) from the team" + (f", {ahead} of yours on top" if ahead else "")
+           + (", your uncommitted changes kept" if edits else "") + ".")
+    return msg + (f" {RESTART}" if _app_changed(start) else "")
+
+
+RESTART = "This app was updated too: restart it when no test is running."
+
+
+def _app_changed(since):
+    """A pull that also brought code of this app: pages may fail until it restarts. Leaves a notification, because the
+    pull may come from a scheduled test with nobody looking."""
+    from . import notifications, version
+    if not _git("diff", "--name-only", since, "HEAD", "--", "webapp/srapp", "webapp/run.py", "webapp/requirements.txt",
+                check=False).strip():
+        return False
+    version.refresh()
+    notifications.add("repo", f"restart:{head_sha()}", "JMeter Control Center was updated on this computer",
+                      "Restart the app when no test is running: until then some pages may fail.", "/git", "warn")
+    return True
 
 
 # --------------------------------------------------------------------------- tags and the files they need
@@ -192,8 +243,8 @@ def _tag_files(project, script):
 
 
 def unshared_tags(project):
-    """Tags of this computer the team does not have as they are here: {tag: [files not on origin as they are here]}.
-    Compares with the last fetched origin, no network."""
+    """Tags added, edited or removed on this computer that the team does not have as they are here:
+    {tag: [files not on origin as they are here]}. Compares with the last fetched origin, no network."""
     from . import projects, tagmerge
     try:
         ref = f"origin/{branch()}"
@@ -204,6 +255,9 @@ def unshared_tags(project):
         differ |= set(_git("-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard", "--", project,
                            timeout=30).splitlines())
         remote = tagmerge.parse(theirs or "")[1]
+        # what both sides started from: a teammate's edit not pulled yet is not a change of this computer
+        fork = _git("merge-base", ref, "HEAD", check=False).strip()
+        base = tagmerge.parse(_show(fork, f"{project}/run_by_tag.sh") or "")[1] if fork else {}
         local = tagmerge.parse((projects.project_dir(project) / "run_by_tag.sh").read_text(encoding="utf-8"))[1]
         behind = int(_git("rev-list", "--count", f"HEAD..{ref}", "--", project, timeout=20).strip() or 0)
     except (GitError, OSError, ValueError, tagmerge.Conflict, subprocess.TimeoutExpired):
@@ -212,25 +266,29 @@ def unshared_tags(project):
     if not differ:
         return out
     tags = {t["tag"]: t for t in projects.parse_tags(project)}
+    body = lambda d, k: d[k]["body"] if k in d else None   # noqa: E731
+    changed = {k for k in set(base) | set(local) if body(local, k) not in (body(base, k), body(remote, k))}
+    out.update({k[0]: [] for k in changed if k not in local and k[0] not in tags})   # removed here
     data = any("/data/" in f for f in differ)   # reading every JMX is slow: only when some data file differs
     for key, b in local.items():
         t = tags.get(key[0])
         if not t or not t["exists"]:
             continue
         script = f"{project}/{t['script']}"
-        files = [f for f in (_tag_files(project, t["script"]) if data or key not in remote else [script]) if f in differ]
+        files = [f for f in (_tag_files(project, t["script"]) if data or key in changed else [script]) if f in differ]
         if behind:   # origin moved on: only what was really changed here counts as ours
             files = [f for f in files if _git("diff", "--name-only", f"{ref}...HEAD", "--", f, check=False).strip()
                      or _git("status", "--porcelain=v1", "--", f, check=False).strip()]
-        if key not in remote or files:
+        if key in changed or files:
             out[key[0]] = files
     return out
 
 
 def incomplete_commit(paths):
-    """Files a commit must also carry: the script and data of every tag it adds or changes. {tag: [files]}"""
+    """What keeps the tags of a commit from working for the team. Two dicts: {tag: [files to commit too]} and
+    {tag: script that is not on this computer}."""
     from . import projects, tagmerge
-    chosen, out = set(paths), {}
+    chosen, out, lost = set(paths), {}, {}
     for p in paths:
         if not p.endswith("/run_by_tag.sh") or p.count("/") != 1:
             continue
@@ -246,13 +304,14 @@ def incomplete_commit(paths):
             t = projects.get_tag(project, key[0])
             if not t:
                 continue
-            need = []
-            for f in _tag_files(project, t["script"]) if t["exists"] else [f"{project}/{t['script']}"]:
-                if not t["exists"] or (f not in chosen and _git("status", "--porcelain=v1", "--", f, check=False).strip()):
-                    need.append(f)
+            if not t["exists"]:
+                lost[key[0]] = f"{project}/{t['script']}"
+                continue
+            need = [f for f in _tag_files(project, t["script"])
+                    if f not in chosen and _git("status", "--porcelain=v1", "--", f, check=False).strip()]
             if need:
-                out[f"{key[0]}"] = need
-    return out
+                out[key[0]] = need
+    return out, lost
 
 
 def project_behind(project):
@@ -290,7 +349,23 @@ def commit_and_push(paths, message, author_name, author_email):
     for p in paths:
         if not SAFE_PATH.match(p) or p.startswith("/") or ".." in p.split("/") or p.startswith("webapp/instance"):
             raise GitError(f"Refusing path {p}")
-    missing = incomplete_commit(paths)
+    try:
+        with hold():
+            sha = _commit(paths, message, author_name, author_email)
+    except RepoBusy as exc:
+        raise GitError(str(exc))
+    try:
+        return push()
+    except GitError as exc:
+        raise GitError(f"Committed on this computer ({sha}) but not shared with the team yet: {exc}")
+
+
+def _commit(paths, message, author_name, author_email):
+    missing, lost = incomplete_commit(paths)
+    if lost:
+        raise GitError("The script of these tags is not on this computer: "
+                       + "; ".join(f"{t} ({f})" for t, f in lost.items())
+                       + ". Upload it to that folder (Scripts tab) or remove the tag (Tags tab), then commit again.")
     if missing:
         raise GitError("These tags would not work for the rest of the team, select their files too: "
                        + "; ".join(f"{t} needs {', '.join(f)}" for t, f in missing.items()))
@@ -302,11 +377,7 @@ def commit_and_push(paths, message, author_name, author_email):
     email = author_email or f"{author_name}@users.noreply.local"
     _git("-c", f"user.name={author_name}", "-c", f"user.email={email}",
          "commit", "-m", message, "--", *paths)
-    sha = _git("rev-parse", "--short", "HEAD").strip()
-    try:
-        return push()
-    except GitError as exc:
-        raise GitError(f"Committed on this computer ({sha}) but not shared with the team yet: {exc}")
+    return _git("rev-parse", "--short", "HEAD").strip()
 
 
 def push():

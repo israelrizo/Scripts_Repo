@@ -1,5 +1,41 @@
 [
 [
+"The scripts of this computer are being updated from the team's repository. Nothing was saved: try again in a minute.",
+"Los scripts de este equipo se están actualizando desde el repositorio del equipo. No se guardó nada: intenta de nuevo en un minuto."
+],
+[
+"The pull failed and your files could not be put back as they were. Your changes are saved in git. Close JMeter and any program using the scripts, then run in the repository folder: {} — Detail: {}",
+"Falló el Pull y tus archivos no se pudieron dejar como estaban. Tus cambios están guardados en git. Cierra JMeter y cualquier programa que use los scripts, y ejecuta en la carpeta del repositorio: {} — Detalle: {}"
+],
+[
+"The script of these tags is not on this computer: {}. Upload it to that folder (Scripts tab) or remove the tag (Tags tab), then commit again.",
+"El script de estos tags no está en este equipo: {}. Súbelo a esa carpeta (pestaña Scripts) o quita el tag (pestaña Tags) y vuelve a hacer commit."
+],
+[
+"JMeter Control Center was updated on this computer",
+"JMeter Control Center se actualizó en este equipo"
+],
+[
+"Restart the app when no test is running: until then some pages may fail.",
+"Reinicia la app cuando no haya pruebas corriendo: hasta entonces alguna página puede fallar."
+],
+[
+"Updated: {} commit(s) from the team, {} of yours on top, your uncommitted changes kept. This app was updated too: restart it when no test is running.",
+"Actualizado: {} commit(s) del equipo, {} tuyos encima, tus cambios sin commit se conservaron. También se actualizó esta app: reiníciala cuando no haya pruebas corriendo."
+],
+[
+"Updated: {} commit(s) from the team, {} of yours on top. This app was updated too: restart it when no test is running.",
+"Actualizado: {} commit(s) del equipo, {} tuyos encima. También se actualizó esta app: reiníciala cuando no haya pruebas corriendo."
+],
+[
+"Updated: {} commit(s) from the team, your uncommitted changes kept. This app was updated too: restart it when no test is running.",
+"Actualizado: {} commit(s) del equipo, tus cambios sin commit se conservaron. También se actualizó esta app: reiníciala cuando no haya pruebas corriendo."
+],
+[
+"Updated: {} commit(s) from the team. This app was updated too: restart it when no test is running.",
+"Actualizado: {} commit(s) del equipo. También se actualizó esta app: reiníciala cuando no haya pruebas corriendo."
+],
+[
 "You and a teammate changed the same thing in: {}. Nothing was changed on this computer. To keep the team's version, undo your change (for a tag: remove it here) and pull again. Detail: {}",
 "Tú y alguien del equipo cambiaron lo mismo en: {}. No se cambió nada en este equipo. Para quedarte con la versión del equipo, deshaz tu cambio (si es un tag: quítalo aquí) y haz Pull de nuevo. Detalle: {}"
 ],

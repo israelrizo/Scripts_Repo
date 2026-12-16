@@ -15,7 +15,7 @@ import uuid
 from pathlib import Path
 
 from .config import WEBAPP_DIR, Config
-from . import projects
+from . import projects, repolock
 
 SHIM_DIR = WEBAPP_DIR / "bin"
 RESULT_RE = re.compile(r"(?:Resultados guardados en|Creando directorio):\s*(results/[^\s]+?)(?:/html_report)?\s*$")
@@ -218,13 +218,13 @@ def _team_tag(project, tag, t):
         raise projects.ProjectError(f"{problem}. {shared['by'] or 'A teammate'} shared the tag without its script "
                                     f"{shared['script']}: ask them to share it (project → Tags → Share with the team)")
     try:
-        gitops.pull()
+        pulled = gitops.pull()
     except Exception as exc:  # noqa: BLE001
         raise projects.ProjectError(f"{problem}. The team's version could not be brought here: {exc}")
     t = projects.get_tag(project, tag)
     if not t or not t["exists"]:
         raise projects.ProjectError(f"{problem}. It was removed or changed on this computer: check project → Tags")
-    return t
+    return dict(t, pulled=pulled)
 
 
 def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", notes="",
@@ -297,6 +297,28 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
             raise projects.ProjectError(f"This computer is on branch {branch} but the servers use {c['branch']} "
                                         "(Settings → AWS)")
     max_runs = int(c.get("max_runs") or 3)
+    try:
+        with repolock.hold(5):   # a pull either sees this run as starting (and refuses) or ends before it is created
+            meta = _register_remote(project, tag, t, user, props, distributed, chosen, jira, notes, extra_emails, notify,
+                                    source, auto_start, stop_after, c, branch, sha, changes, max_runs)
+    except repolock.RepoBusy as exc:
+        raise BusyError(str(exc))
+    with (_runs_dir() / f"{meta['id']}.log").open("a", encoding="utf-8", errors="replace") as fh:
+        fh.write(f"### {time.strftime('%Y-%m-%d %H:%M:%S')}  user={user}  project={project}  tag={tag}\n"
+                 f"### remote run on the Master through AWS SSM · {branch}@{sha[:8]}"
+                 f"{f' + {changes} local change(s)' if changes else ''}"
+                 f"{f' · distributed on {len(chosen)} slave(s)' if distributed else ''}\n")
+        if t.get("pulled"):   # the tag was not here: this computer was updated to get it
+            fh.write(f"### {t['pulled']}\n")
+        if props:
+            fh.write(f"### extra properties: {' '.join(props)}\n")
+    threading.Thread(target=remote_run.pipeline, args=(meta["id"],), daemon=True).start()
+    return meta
+
+
+def _register_remote(project, tag, t, user, props, distributed, chosen, jira, notes, extra_emails, notify, source,
+                     auto_start, stop_after, c, branch, sha, changes, max_runs):
+    """Create the run unless the project, the Slaves or this user's quota are busy."""
     with _lock:
         mine = [r for r in active_runs() if r["kind"] == "test"]
         same = next((r for r in mine if r.get("project") == project), None)
@@ -315,14 +337,6 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
                 "auto_start": bool(auto_start), "stop_after": bool(stop_after), "branch": branch, "sha": sha,
                 "local_changes": changes, "sync_method": c.get("sync_method") or "push"}
         _save(meta)
-    with (_runs_dir() / f"{meta['id']}.log").open("a", encoding="utf-8", errors="replace") as fh:
-        fh.write(f"### {time.strftime('%Y-%m-%d %H:%M:%S')}  user={user}  project={project}  tag={tag}\n"
-                 f"### remote run on the Master through AWS SSM · {branch}@{sha[:8]}"
-                 f"{f' + {changes} local change(s)' if changes else ''}"
-                 f"{f' · distributed on {len(chosen)} slave(s)' if distributed else ''}\n")
-        if props:
-            fh.write(f"### extra properties: {' '.join(props)}\n")
-    threading.Thread(target=remote_run.pipeline, args=(meta["id"],), daemon=True).start()
     return meta
 
 
