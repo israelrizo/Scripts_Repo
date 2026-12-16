@@ -68,14 +68,18 @@
   </table></div>
   <p class="hint" id="res-note" role="status"></p>
   {% if can('operator') %}
-  <form method="post" action="{{ url_for('reserve') }}" class="row mt" style="align-items:flex-end">
+  <form method="post" action="{{ url_for('reserve') }}" class="mt">
     {{ csrf() }}
+    <div class="row">
     <div class="field"><label for="res-date">Date</label><input id="res-date" type="date" name="date" required value="{{ today }}"></div>
     <div class="field"><label for="res-from">From</label><input id="res-from" type="time" name="start" required></div>
     <div class="field"><label for="res-to">To</label><input id="res-to" type="time" name="end" required></div>
     <div class="field"><label for="res-scope">What</label><select id="res-scope" name="scope"><option value="master">Master and Slaves</option>{% if c.slaves %}<option value="slaves">Only the Slaves</option>{% endif %}</select></div>
-    <div class="field" style="flex:2"><label for="res-why">Reason</label><input id="res-why" type="text" name="note" maxlength="200" placeholder="Release 4.2 load test"></div>
+    </div>
+    <div class="row" style="align-items:flex-end">
+    <div class="field" style="flex:4"><label for="res-why">Reason</label><input id="res-why" type="text" name="note" maxlength="200" placeholder="Release 4.2 load test"></div>
     <div class="field" style="flex:0"><button class="btn primary">Reserve</button></div>
+    </div>
   </form>
   <p class="hint">An end before the start is the next day. Time zone: {{ tz_name }}.</p>
   {% endif %}
