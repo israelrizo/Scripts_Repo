@@ -11,7 +11,7 @@
       {% if run.props %} · <span class="mono">{{ run.props|join(' ') }}</span>{% endif %}</p>
     <p class="sub">👁 You are watching a test launched by another engineer; it runs on the Master and you cannot stop it from here.</p>
   </div>
-  <div class="actions"><a class="btn" href="{{ url_for('runs', scope='team') }}">← Team executions</a></div>
+  <div class="actions"><button type="button" class="btn" data-copy="{{ watch_url(run.id) }}" title="Live console, InfluxDB and New Relic for any engineer of the team">🔗 Copy live link</button><a class="btn" href="{{ url_for('runs', scope='team') }}">← Team executions</a></div>
 </div>
 
 <div class="panel">

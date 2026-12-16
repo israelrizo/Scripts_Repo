@@ -202,15 +202,38 @@ def _wait(run_id, proc, log):
     _fire("end", meta)
 
 
+def _team_tag(project, tag, t):
+    """A tag that is unknown or has no script here, usually because a teammate registered it. When the team's
+    repository has it complete, update this computer and use it; otherwise say exactly what is missing and who can fix it."""
+    from . import gitops
+    problem = f"Script for tag '{tag}' does not exist: {t['script']}" if t else f"Unknown tag '{tag}'"
+    try:
+        shared = gitops.tag_on_origin(project, tag)
+    except Exception as exc:  # noqa: BLE001 - offline or not a git clone
+        raise projects.ProjectError(f"{problem}. The team's repository could not be checked ({str(exc)[:150]})")
+    if not shared:
+        raise projects.ProjectError(f"{problem}. It is not in the team's repository either: whoever registered it has to "
+                                    "share it (project → Tags → Share with the team)")
+    if not shared["has_script"]:
+        raise projects.ProjectError(f"{problem}. {shared['by'] or 'A teammate'} shared the tag without its script "
+                                    f"{shared['script']}: ask them to share it (project → Tags → Share with the team)")
+    try:
+        gitops.pull()
+    except Exception as exc:  # noqa: BLE001
+        raise projects.ProjectError(f"{problem}. The team's version could not be brought here: {exc}")
+    t = projects.get_tag(project, tag)
+    if not t or not t["exists"]:
+        raise projects.ProjectError(f"{problem}. It was removed or changed on this computer: check project → Tags")
+    return t
+
+
 def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", notes="",
                   extra_emails=None, notify=True, source="web", auto_start=True, stop_after=False, slaves=None):
     """slaves (AWS mode): the Slave instance ids to use; None = every configured Slave when distributed."""
     base = projects.project_dir(project)
     t = projects.get_tag(project, tag)
-    if not t:
-        raise projects.ProjectError("Unknown tag")
-    if not t["exists"]:
-        raise projects.ProjectError(f"Script for tag '{tag}' does not exist: {t['script']}")
+    if not t or not t["exists"]:
+        t = _team_tag(project, tag, t)
     props = projects.validate_prop_args(props_raw)
     jira = (jira or "").strip().upper()
     if jira and not ISSUE_RE.match(jira):

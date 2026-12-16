@@ -23,7 +23,9 @@ TEAM_EVERY = 90
 REPO_EVERY = 30 * 60
 _lock = threading.Lock()
 _thread = None
-_state = {"active": None, "repo_at": 0.0}
+_state = {"active": None, "repo_at": 0.0, "live": [], "live_at": 0.0}
+LIVE_MAX = 25            # seconds a page may show the last look at the Master before asking for a new one
+_team_lock = threading.Lock()
 
 
 def _path():
@@ -80,8 +82,32 @@ def mark_read(username, ids=None):
 
 
 # --------------------------------------------------------------------------- sources
+def live_runs():
+    """Tests on the Master right now, from the last look (never waits for AWS: pages call this). A look older than
+    LIVE_MAX starts a new one in the background. {at, runs: [{run, user, tag, project, distributed, here}]}"""
+    from . import settings
+    if not settings.aws_mode():
+        return {"at": 0, "runs": []}
+    if time.time() - _state["live_at"] > LIVE_MAX and not _team_lock.locked():
+        threading.Thread(target=_look, daemon=True, name="team-live").start()
+    return {"at": _state["live_at"], "runs": _state["live"]}
+
+
+def _look():
+    try:
+        check_team_runs()
+    except Exception as exc:  # noqa: BLE001 - no AWS session, Master booting...
+        _state["live_at"] = time.time()   # do not hammer AWS: try again after LIVE_MAX
+        print(f"[notifications/live] {exc}", flush=True)
+
+
 def check_team_runs():
     """New / finished tests of other engineers on the Master."""
+    with _team_lock:
+        _check_team_runs()
+
+
+def _check_team_runs():
     from . import aws, remote_run, runner, settings
     if not settings.aws_mode():
         return
@@ -90,9 +116,11 @@ def check_team_runs():
         return
     inst = next((i for i in aws.instances(max_age=60) if i["id"] == master), None)
     if not inst or inst["state"] != "running" or not inst["ssm"]:
-        _state["active"] = {}
+        _state.update(active={}, live=[], live_at=time.time())
         return
-    current = {a["run"]: a for a in remote_run.master_active() if not runner.get(a["run"])}   # not launched here
+    slots = [dict(a, here=bool(runner.get(a["run"]))) for a in remote_run.master_active()]
+    _state.update(live=slots, live_at=time.time())
+    current = {a["run"]: a for a in slots if not a["here"]}   # not launched here
     before = _state["active"] or {}
     for run, a in current.items():
         if run not in before:   # notified once per run (the key), also for runs found right after start-up

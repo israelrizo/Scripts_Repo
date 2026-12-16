@@ -169,6 +169,20 @@ def _write_remote(path, data, mode="644"):
 
 
 # --------------------------------------------------------------------------- run records
+def _live_sources(meta):
+    """Where the live metrics of a run are, for teammates who do not have its script: {targets, nr_apps}."""
+    from . import influx
+    out = {}
+    try:
+        jmx = projects.project_dir(meta["project"]) / (meta.get("script") or "")
+        out["targets"] = [{k: t[k] for k in ("db", "application", "url", "measurement", "localhost")}
+                          for t in influx.listener_targets(jmx, influx.meta_props(meta))][:5]
+        out["nr_apps"] = list(settings.project(meta["project"]).get("nr_apps") or [])
+    except (projects.ProjectError, OSError, KeyError, ValueError):
+        pass
+    return out
+
+
 def record(meta, summary=None):
     rec = {k: meta.get(k) for k in REC_KEYS}
     rec["email"] = meta.get("email") or ""
@@ -177,6 +191,10 @@ def record(meta, summary=None):
     rec["slaves"] = len(meta.get("remote_hosts") or [])
     if meta.get("jira_bug"):
         rec["jira_bug"] = meta["jira_bug"]
+    src = str(meta.get("source") or "")
+    if src.startswith("schedule:"):
+        rec["schedule"] = src.split(":", 1)[1]
+    rec.update(_live_sources(meta))
     if summary:
         t = summary.get("totals") or {}
         if t:
@@ -217,6 +235,8 @@ def on_start(meta):
     try:
         publish(record(meta))
         _log(meta, "team: execution shared on the Master (Executions → Team)")
+        if str(meta.get("source") or "").startswith("schedule:"):
+            publish_schedules()   # when it fired the Master may have been off: now the team sees its run id
     except (TeamError, aws.AwsError) as exc:
         _log(meta, f"team: could not share this execution: {exc}")
 
@@ -817,7 +837,9 @@ def _schedule_payload():
     items = []
     for s in scheduler.load():
         nr = scheduler.next_run(s)
-        items.append({"project": s["project"], "tag": s["tag"], "describe": scheduler.describe(s),
+        last = next((h for h in s.get("history") or [] if str(h.get("result", "")).startswith("run ")), None)
+        items.append({"id": s["id"], "last_run": last["result"][4:] if last else "", "last_slot": last["slot"] if last else "",
+                      "project": s["project"], "tag": s["tag"], "describe": scheduler.describe(s),
                       "enabled": bool(s.get("enabled")), "distributed": bool(s.get("distributed")),
                       "stop_after": bool(s.get("stop_after")), "next": nr.isoformat() if nr else None})
     return {"id": install_id(), "by": _me(), "host": _host(), "updated": time.time(),

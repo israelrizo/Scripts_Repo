@@ -238,7 +238,8 @@ window.SR = window.SR || {};
         const max = d.max_runs || 3;
         t.replaceChildren(document.createTextNode('🔒 ' + SR.t('{0}/{1} test slots in use on the Master (one per project):', d.active.length, max)));
         const ul = document.createElement('ul');
-        d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · ' + SR.t('using the Slaves') : ''} (${SR.t('run')} ${a.run})`;
+        d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · ' + SR.t('using the Slaves') : ''} `;
+          const id = document.createElement('a'); id.className = 'mono'; id.href = '/watch/' + encodeURIComponent(a.run); id.textContent = a.run; li.append(' · ' + SR.t('run') + ' ', id);
           if (a.here === false) { const w = document.createElement('a'); w.href = '/watch/' + encodeURIComponent(a.run); w.textContent = SR.t('Watch'); w.className = 'btn sm'; li.append(' ', w); }
           ul.append(li); });
         t.append(ul);
@@ -508,3 +509,38 @@ window.SR = window.SR || {};
   load();
   setInterval(load, 30000);
 })(window.SR);
+
+/* Tests other engineers are running on the Master (home, executions, live monitor, schedules). */
+(function (SR) {
+  const box = document.getElementById('team-live');
+  if (!box) return;
+  const body = box.querySelector('tbody');
+  const cell = (...kids) => { const td = document.createElement('td'); td.append(...kids); return td; };
+  const link = (url, text, cls) => Object.assign(document.createElement('a'), { href: url, textContent: text, className: cls });
+  let first = true;
+  const load = async () => {
+    try {
+      const others = (await SR.getJSON(box.dataset.url)).runs.filter((r) => !r.here);
+      box.hidden = !others.length;
+      body.replaceChildren(...others.map((r) => {
+        const tr = document.createElement('tr');
+        tr.append(cell(link(r.url, r.run, 'mono')), cell(r.project || '?'),
+          cell(Object.assign(document.createElement('code'), { textContent: r.tag }), r.distributed ? ' · Slaves' : ''),
+          cell(r.user), cell(link(r.url, '👁 ' + SR.t('Watch'), 'btn sm primary')));
+        return tr;
+      }));
+    } catch (e) { /* signed out or offline: next round */ }
+  };
+  load().then(() => { if (first) { first = false; setTimeout(load, 7000); } });   // the first answer may predate the look it starts
+  setInterval(load, 20000);
+})(window.SR);
+
+/* [data-copy]: copy a link to the clipboard */
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-copy]');
+  if (!b) return;
+  const text = b.textContent;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓ ' + window.SR.t('Copied'); }
+  catch (e) { window.prompt(window.SR.t('Copy this link:'), b.dataset.copy); return; }
+  setTimeout(() => { b.textContent = text; }, 1800);
+});

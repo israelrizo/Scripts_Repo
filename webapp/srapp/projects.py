@@ -25,6 +25,10 @@ def is_result_name(name):
     return str(name or "").startswith(RESULT_PREFIXES)
 
 
+def short_name(project):
+    return str(project or "").replace(Config.PROJECT_SUFFIX, "")
+
+
 def short_result(name):
     """Result folder name without its prefix (for labels)."""
     return re.sub("^" + RESULT_PREFIX_RE, "", str(name or ""))
@@ -91,7 +95,7 @@ def list_projects():
 def parse_tags(project: str):
     """Read the case dictionary of run_by_tag.sh -> list of {tag, script, extra_args, group}."""
     base = project_dir(project)
-    lines = (base / "run_by_tag.sh").read_text(errors="replace").splitlines()
+    lines = (base / "run_by_tag.sh").read_text(encoding="utf-8", errors="replace").splitlines()
     tags, group, current, in_case = [], "General", None, False
     for line in lines:
         if not in_case:
@@ -232,7 +236,7 @@ def add_tag(project, tag, script_rel, extra_args="", group=""):
 def remove_tag(project, tag):
     base = project_dir(project)
     path = base / "run_by_tag.sh"
-    original = path.read_text()
+    original = path.read_text(encoding="utf-8")
     lines = original.splitlines()
     start = next((i for i, l in enumerate(lines)
                   if CASE_ENTRY_RE.match(l) and CASE_ENTRY_RE.match(l).group(1) == tag), None)
@@ -412,6 +416,22 @@ def list_data(project):
             if f.is_file() and not f.name.startswith(".")]
 
 
+def data_refs(path: Path):
+    """Project data files a JMX reads, relative to the project: plain relative paths and the recommended
+    ${__P(data_dir,data)}/file.csv."""
+    refs = set()
+    try:
+        for _, el in ET.iterparse(str(path)):
+            if el.tag == "stringProp" and el.get("name") == "filename" and (el.text or "").strip():
+                r = re.sub(r"^\$\{__P\(data_dir,[^)]*\)\}/", "data/", el.text.strip())
+                if "${" not in r and "\\" not in r and not r.startswith(("/", "results/")) and ".." not in r.split("/"):
+                    refs.add(r)
+            el.clear()
+    except (ET.ParseError, DefusedXmlException, OSError):
+        pass
+    return sorted(refs)
+
+
 def inspect_jmx(path: Path, base: Path):
     """Validate a JMX and return warnings about data files it references."""
     try:
@@ -497,7 +517,7 @@ def remove_file(project, rel):
 # --------------------------------------------------------------------------- results
 def _summary(stats_file: Path):
     try:
-        total = json.loads(stats_file.read_text()).get("Total")
+        total = json.loads(stats_file.read_text(encoding="utf-8")).get("Total")
     except (OSError, ValueError):
         return None
     if not total:
@@ -538,7 +558,7 @@ def result_stats(project, run_name):
     """Per-transaction statistics of a finished run (html_report/statistics.json)."""
     f = result_dir(project, run_name) / "html_report" / "statistics.json"
     try:
-        raw = json.loads(f.read_text())
+        raw = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     out = {}
@@ -605,7 +625,7 @@ def create_project(slug, app_name, folders):
     shutil.copytree(Config.TEMPLATE_DIR, dest)
     for f in dest.rglob("*"):
         if f.is_file() and (f.suffix in TEXT_SUFFIXES or f.name == "Jenkinsfile"):
-            text = f.read_text()
+            text = f.read_text(encoding="utf-8")
             for k, v in replacements.items():
                 text = text.replace(k, v)
             write_lf(f, text) if (f.suffix == ".sh" or f.name == "Jenkinsfile") else f.write_text(text, encoding="utf-8")

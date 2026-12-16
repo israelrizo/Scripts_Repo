@@ -38,6 +38,13 @@
 <div class="panel">
   <div class="page-head" style="margin-bottom:10px"><h2 style="margin:0">Tags in <code>run_by_tag.sh</code></h2>
   {% if can('operator') %}<button class="btn" data-open-dialog="dlg-tag">＋ Register tag</button>{% endif %}</div>
+  {% if unshared %}
+  <form method="post" action="{{ url_for('share_tags', name=name) }}" class="flash warn">{{ csrf() }}
+    <b>Only on this computer:</b> {% for t in unshared %}<code>{{ t }}</code> {% endfor %}— the rest of the team cannot run them until you share them.
+    {% if can('operator') %}<button class="btn sm primary" title="Commit and push these tags with their scripts and data files">⇪ Share with the team</button>{% endif %}
+  </form>
+  {% endif %}
+  {% if team_ahead %}<div class="flash warn">The team has newer scripts or tags of this project ({{ team_ahead }} commit(s)). <a href="{{ url_for('git_page') }}">Git → Pull</a></div>{% endif %}
   <div class="table-wrap"><table>
     <thead><tr><th>Tag</th><th>Script</th><th>EXTRA_ARGS</th><th class="right">Actions</th></tr></thead>
     <tbody>
@@ -45,7 +52,7 @@
     {% for t in tags %}
       {% if t.group != ns.group %}{% set ns.group = t.group %}<tr class="group"><td colspan="4">{{ t.group }}</td></tr>{% endif %}
       <tr>
-        <td><code>{{ t.tag }}</code>{% if t.duplicate %} <span class="badge failed" title="Same tag defined twice; bash uses the first one">duplicate</span>{% endif %}</td>
+        <td><code>{{ t.tag }}</code>{% if t.duplicate %} <span class="badge failed" title="Same tag defined twice; bash uses the first one">duplicate</span>{% endif %}{% if unshared and t.tag in unshared %} <span class="badge stopped" title="Registered on this computer and not shared with the team yet">not shared</span>{% endif %}</td>
         <td class="mono">{{ t.script }}{% if not t.exists %} <span class="badge failed">missing file</span>{% endif %}</td>
         <td class="mono muted">{{ t.extra_args or '—' }}</td>
         <td><div class="actions">

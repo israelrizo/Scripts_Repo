@@ -28,6 +28,7 @@ def _pseudo_meta(run_id):
         slot = next((a for a in remote_run.master_active() if a["run"] == run_id), None)
     except aws.AwsError:
         slot = None
+    rec = rec or team.cached_history().get(run_id)   # Master off or no AWS session: what this computer already knows
     if not rec and not slot:
         return None
     meta = dict(rec or {})
@@ -59,12 +60,18 @@ def watch_run(run_id):
     if not meta:
         flash("That test is not on the Master (it may be old or the AWS session expired).", "warn")
         return redirect("/runs?scope=team")
-    targets, note = [], ""
+    # the targets published by who launched it win: this computer may have another version of the script, or none
+    targets, note = [t for t in meta.get("targets") or [] if influx.NAME_RE.match(t.get("db") or "")
+                     and influx.NAME_RE.match(t.get("application") or "")], ""
     try:
+        if targets:
+            raise StopIteration
         sp = projects.project_dir(meta.get("project") or "") / (meta.get("script") or "")
         if not meta.get("script") or not sp.is_file():
             raise projects.ProjectError("script missing")
         targets = influx.listener_targets(sp, influx.meta_props(meta))
+    except StopIteration:
+        pass
     except (projects.ProjectError, OSError, ValueError):
         note = ("The project or script of this test is not in your local clone (pull the repository): "
                 "the live charts are unavailable.")
@@ -73,6 +80,59 @@ def watch_run(run_id):
                            started_ms=int(started * 1000 - 5000),
                            ended_ms=int(meta["ended"] * 1000 + 15000) if meta.get("ended") and not meta["live"] else None,
                            live=meta["live"], nr_enabled=newrelic.enabled())
+
+
+@app.get("/watch/schedule/<sid>")
+@login_required()
+def watch_schedule(sid):
+    """Permanent link of a schedule, valid before it fires and on every computer: opens its test when it is running,
+    else its last one, else says when it starts."""
+    if not re.match(r"^[0-9a-f]{8,32}$", sid):
+        abort(404)
+    if not settings.aws_mode():
+        flash("Remote (AWS) mode is disabled. Enable it in Settings → AWS.", "warn")
+        return redirect(url_for("runs"))
+    from . import scheduler
+    item, last = None, ""
+    mine = next((s for s in scheduler.load() if s["id"] == sid), None)
+    if mine:
+        h = next((h for h in mine.get("history") or [] if str(h.get("result", "")).startswith("run ")), None)
+        nxt = scheduler.next_run(mine)
+        item = {"project": mine["project"], "tag": mine["tag"], "next": nxt.strftime("%Y-%m-%d %H:%M") if nxt else ""}
+        last = h["result"][4:] if h else ""
+    else:
+        try:   # the owner publishes the run id when it fires; one look at the Master, this is a click and not a poll
+            for a in remote_run.master_active():
+                if (team.remote_record(a["run"]) or {}).get("schedule") == sid:
+                    return redirect(url_for("watch_run", run_id=a["run"]))
+            team.sync_schedules()
+        except (aws.AwsError, team.TeamError):
+            pass
+        t = next((t for t in team.team_schedules() if t.get("id") == sid), None)
+        if t:
+            item = {"project": t["project"], "tag": t["tag"],
+                    "next": t["next_dt"].strftime("%Y-%m-%d %H:%M") if t["next_dt"] else ""}
+            last = t.get("last_run") or ""
+        else:
+            rec = next((r for r in team.history() if r.get("schedule") == sid), None)
+            last = rec["id"] if rec else ""
+    if last:
+        return redirect(url_for("watch_run", run_id=last))
+    if item and item["next"]:
+        flash(f"{item['tag']} ({item['project']}) has not started yet: it runs on {item['next']}. This link opens it live "
+              "then.", "warn")
+    else:
+        flash("That schedule has no test to watch (deleted, paused or not synced yet).", "warn")
+    return redirect(url_for("schedules"))
+
+
+@app.get("/api/team/live")
+@login_required()
+def team_live():
+    from . import notifications
+    d = notifications.live_runs()
+    return jsonify(at=d["at"], runs=[dict(a, url=url_for("watch_run", run_id=a["run"])) for a in d["runs"]
+                                     if RUN_ID.match(a["run"])])
 
 
 @app.get("/api/watch/<run_id>/log")
@@ -101,7 +161,10 @@ def watch_newrelic(run_id):
         return jsonify(error="That test is not on the Master"), 404
     try:
         t = projects.get_tag(meta["project"], meta.get("tag", "")) or {}
-        apps, source = newrelic.apps_for(meta["project"], meta.get("script"), t.get("extra_args", ""))
+        apps = [a for a in meta.get("nr_apps") or [] if newrelic.APP_RE.match(a)]
+        source = "pinned"
+        if not apps:
+            apps, source = newrelic.apps_for(meta["project"], meta.get("script"), t.get("extra_args", ""))
         if not apps:
             return jsonify(error="No APM service matched this script; pin them in project → Settings"), 404
         start = int((meta.get("started") or meta.get("created") or time.time()) * 1000) - 60000
@@ -135,7 +198,7 @@ def ask_watch(run_id):
     sent = 0
     if settings.get()["chat"].get("enabled"):
         text = (f"{who} asks the team to monitor {meta.get('tag', '')} ({meta['project']}). "
-                f"Open it in your Control Center: http://localhost:8090/watch/{run_id}")
+                f"Open it in your Control Center: {settings.watch_url(run_id)}")
         if note:
             text += f"\n{note}"
         for space in google.chat_targets(meta["project"]):
