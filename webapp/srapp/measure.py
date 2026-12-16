@@ -57,8 +57,9 @@ def check(totals, transactions=(), live=None, health=None):
         ratio = req / samples
         if ratio > 1.1:
             add("double", "warn", f"The live charts counted {ratio:.1f} times the real requests ({req:,} against {samples:,}): "
-                                  "the listener also counts the transaction controllers. For requests and throughput use "
-                                  "the HTML report.")
+                                  "usually the listener also counts the transaction controllers; it can also be two listeners "
+                                  "in the script or another test with the same application name. For requests and "
+                                  "throughput use the HTML report.")
         elif 0 < ratio < 0.9:
             add("lost", "warn", f"InfluxDB received {ratio * 100:.0f} % of the requests: the live charts of this test are "
                                 "incomplete. The HTML report has them all.")

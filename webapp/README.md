@@ -102,6 +102,13 @@ numbers that mislead: a saturated generator, too few requests, failed requests i
 counted twice in the live charts, points lost by InfluxDB, and users that waited more than the percentiles say because
 JMeter slowed down with the system. It never changes the result or the verdict.
 
+## Load from the run
+
+The run dialog asks for users, ramp-up and duration when the script reads them from properties (`${__P(threads,100)}`,
+`rampup`, `duration`). A script with fixed users says so there, and *Prepare* (also in project → Scripts) changes it keeping
+its numbers as defaults. Scripts with several thread groups or a table of steps are changed in JMeter. A property the
+script never reads (`-Jthreads=50` with fixed users) is announced in the console instead of being ignored in silence.
+
 ## Layout
 
 ```text

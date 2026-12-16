@@ -83,6 +83,19 @@
     <div class="dlg-head">Run <code id="run-tag-label"></code></div>
     <div class="dlg-body">
       <p class="mono muted" id="run-script" style="margin-top:0"></p>
+      <fieldset class="field box" id="run-load" data-url="{{ url_for('tag_load', name=name) }}"><legend>Load</legend>
+        <div id="run-load-fields" hidden>
+          <div class="actions" style="justify-content:flex-start;margin-bottom:.5rem"><button type="button" class="btn sm" data-load="script">As in the script</button><button type="button" class="btn sm" data-load="smoke" title="5 users for 2 minutes: does the script work?">Smoke</button><button type="button" class="btn sm" data-load="double" title="Twice the users of the script: where does it break?">Twice the users</button></div>
+          <div class="row">
+            <div class="field"><label for="load-users">Users</label><input id="load-users" type="number" name="load_users" min="1" max="100000"></div>
+            <div class="field"><label for="load-ramp">Ramp-up (s)</label><input id="load-ramp" type="number" name="load_ramp" min="0" max="86400"></div>
+            <div class="field"><label for="load-duration">Duration (s)</label><input id="load-duration" type="number" name="load_duration" min="1" max="604800"></div>
+          </div>
+          <p class="hint">Empty = what the script says. With Slaves, each one runs all these users.</p>
+          <p class="hint" id="run-load-steps" role="status"></p>
+        </div>
+        <div id="run-load-note" role="status"></div>
+      </fieldset>
       <div class="field">
         <label>Property overrides (optional)</label>
         <input type="text" name="props" placeholder="-Jthreads=50 -Jrampup=60 -JP_DNS=apibdt.q.gslb">
@@ -101,7 +114,7 @@
       <label class="check field"><input type="checkbox" name="stop_after" value="1"> Stop the servers when the run ends <span class="hint">(Grafana/Influx charts are unavailable while they are off)</span></label>
       {% set sr = stop_rule(name) %}
       {% if sr %}<input type="hidden" name="auto_stop_asked" value="1">
-      <label class="check field"><input type="checkbox" name="auto_stop" value="1" {{ 'checked' if sr.on }}> Stop by itself over the limit <span class="hint">({% if sr.p95 %}p95 &gt; {{ '{:g}'.format(sr.p95) }} ms{% endif %}{% if sr.p95 and sr.err %} · {% endif %}{% if sr.err %}{{ tr('errors') }} &gt; {{ '{:g}'.format(sr.err) }} %{% endif %} · {{ sr.sustain }} s)</span></label>{% endif %}
+      <label class="check field"><input type="checkbox" name="auto_stop" value="1" {{ 'checked' if sr.on }}> Stop by itself over the limit <span class="hint">({% if sr.p95 %}p95 &gt; {{ '{:g}'.format(sr.p95) }} ms{% endif %}{% if sr.p95 and sr.err is not none %} · {% endif %}{% if sr.err is not none %}{{ tr('errors') }} &gt; {{ '{:g}'.format(sr.err) }} %{% endif %} · {{ sr.sustain }} s)</span></label>{% endif %}
       <p class="hint" id="run-autooff" data-url="{{ url_for('api_servers') }}"></p>
       {% endif %}
       {% if slaves and aws_mode %}
@@ -119,6 +132,7 @@
     <div class="dlg-foot"><button type="button" class="btn" data-close-dialog>Cancel</button><button class="btn primary">▶ Start execution</button></div>
   </form>
 </dialog>
+<form method="post" action="{{ url_for('prepare_load', name=name) }}" id="prepare-load">{{ csrf() }}<input type="hidden" name="tab" value="tags"><input type="hidden" name="script"></form>
 
 <dialog id="dlg-servers" style="width:min(56.25rem, calc(100vw - 2rem))">
   <div class="dlg-head">Servers used by <code id="srv-tag"></code></div>
@@ -270,6 +284,22 @@
 </div>
 {% endif %}
 
+{% if tab == 'scripts' and loads %}
+<div class="panel mt" id="load-from-run">
+  <h2>Load from the run</h2>
+  <p class="hint">Which scripts let the run choose users, ramp-up and duration. <b>Prepare</b> leaves the numbers of the script as defaults: it runs as before until somebody asks for another load.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Script</th><th>Status</th><th>Detail</th><th></th></tr></thead>
+    <tbody>{% for l in loads %}<tr>
+      <td class="mono" style="overflow-wrap:anywhere;min-width:12rem">{{ l.script }}</td>
+      <td>{% if l.state == 'ok' %}<span class="badge up">accepts users</span>{% elif l.state == 'fixable' %}<span class="badge stopped">fixed users</span>{% else %}<span class="badge failed">only in JMeter</span>{% endif %}</td>
+      <td>{% if l.state == 'ok' %}<span class="mono">{% for k in ('users', 'ramp', 'duration') if l[k] %}{{ l[k].prop }}{{ '=' ~ l[k].value if l[k].value }} {% endfor %}</span>{% if l.partial %}<span class="hint">other thread groups keep their own users</span>{% endif %}{% else %}{{ tr(l.reason) }}{% endif %}</td>
+      <td class="right">{% if l.state == 'fixable' and can('operator') %}<form method="post" action="{{ url_for('prepare_load', name=name) }}" data-confirm="Change this script so its users can be chosen in each run? A copy of the current file is kept.">{{ csrf() }}<input type="hidden" name="script" value="{{ l.script }}"><button class="btn sm">Prepare</button></form>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+
 {# ============================== DATA ============================== #}
 {% if tab == 'data' %}
 {% if can('operator') %}
@@ -402,16 +432,17 @@
     <div class="field"><label for="c-err">Error rate ≤ (%)</label><input id="c-err" type="number" step="any" min="0" name="crit_err" value="{{ crit.crit_err }}"></div>
   </div>
   {% if aws_mode %}
-  <fieldset class="field box" id="auto-stop"><legend>Automatic stop</legend>
+  <fieldset class="field box" id="auto-stop"><legend>Automatic stop</legend><input type="hidden" name="stop_asked" value="1">
     <label class="check"><input type="checkbox" name="stop_on" value="1" {{ 'checked' if crit.stop_on }}> Stop a test by itself when it goes over the limit for a while</label>
     <p class="hint">It is watched on the Master, also with this computer asleep, and JMeter still writes its report. Each run can turn it off: do it for stress tests.</p>
     <div class="row">
       <div class="field"><label for="c-sp95">95th percentile over (ms)</label><input id="c-sp95" type="number" step="any" min="1" name="stop_p95" value="{{ crit.stop_p95 }}" placeholder="{{ crit.crit_p95 or '—' }}"></div>
-      <div class="field"><label for="c-serr">Errors over (%)</label><input id="c-serr" type="number" step="any" min="0.01" max="100" name="stop_err" value="{{ crit.stop_err }}" placeholder="{{ crit.crit_err or '—' }}"></div>
+      <div class="field"><label for="c-serr">Errors over (%)</label><input id="c-serr" type="number" step="any" min="0" max="100" name="stop_err" value="{{ crit.stop_err }}" placeholder="{{ crit.crit_err or '—' }}"></div>
       <div class="field"><label for="c-ssus">During (s)</label><input id="c-ssus" type="number" min="30" max="900" name="stop_sustain" value="{{ crit.stop_sustain }}" placeholder="60"></div>
       <div class="field"><label for="c-sgra">Ignore the first (s)</label><input id="c-sgra" type="number" min="0" max="3600" name="stop_grace" value="{{ crit.stop_grace }}" placeholder="60"></div>
     </div>
     <p class="hint">Empty limits are the acceptance criteria above.</p>
+    <p class="hint">It also stops when the system no longer answers: no request finished for 90 s or more.</p>
   </fieldset>
   {% endif %}
   <div class="row">

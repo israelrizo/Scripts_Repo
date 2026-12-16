@@ -239,6 +239,8 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
     if not t or not t["exists"]:
         t = _team_tag(project, tag, t)
     props = projects.validate_prop_args(props_raw)
+    from . import loadplan
+    unread = loadplan.ignored(project, t["script"], props)
     jira = (jira or "").strip().upper()
     if jira and not ISSUE_RE.match(jira):
         raise projects.ProjectError(f"Invalid Jira ticket '{jira}' (expected e.g. PERF-123)")
@@ -246,7 +248,7 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
     from . import settings
     if settings.aws_mode():
         return _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                             auto_start, stop_after, slaves, auto_stop)
+                             auto_start, stop_after, slaves, auto_stop, unread)
     if os.name == "nt":
         raise projects.ProjectError("Local mode runs JMeter on this machine and needs Linux/macOS. "
                                     "Enable Settings → AWS to run on the load generators.")
@@ -270,7 +272,7 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
 
 
 def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                  auto_start, stop_after, slaves=None, auto_stop=None):
+                  auto_start, stop_after, slaves=None, auto_stop=None, unread=()):
     """AWS mode: validate locally, then hand over to the remote pipeline thread."""
     from . import aws, gitops, remote_run
     c = aws.cfg()
@@ -322,6 +324,9 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
             fh.write(f"### {t['pulled']}\n")
         if props:
             fh.write(f"### extra properties: {' '.join(props)}\n")
+        if unread:
+            fh.write(f"### WARNING: the script never reads {', '.join(unread)}: this does not change the test "
+                     "(project → Scripts → Load from the run)\n")
     threading.Thread(target=remote_run.pipeline, args=(meta["id"],), daemon=True).start()
     return meta
 

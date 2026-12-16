@@ -61,5 +61,21 @@
 "healthy": "bien",
 "Network": "Red",
 "CPU withheld": "CPU retenido",
-"peak CPU": "CPU máximo"
+"peak CPU": "CPU máximo",
+"its {0} users are written inside the script": "sus {0} usuarios están escritos dentro del script",
+"it has {0} thread groups with their own users: decide in JMeter how to share them": "tiene {0} thread groups con sus propios usuarios: decide en JMeter cómo repartirlos",
+"it has no active thread group": "no tiene un thread group activo",
+"its users come from an expression the app does not understand": "sus usuarios vienen de una expresión que la app no entiende",
+"Reading the script…": "Leyendo el script…",
+"fixed in the script": "fijo en el script",
+"Only the thread groups that read {0} change. The others keep their own load.": "Solo cambian los thread groups que leen {0}. Los demás conservan su propia carga.",
+"Not being judged: {0} requests in the last 30 s and it needs 20.": "Sin evaluar: {0} peticiones en los últimos 30 s y necesita 20.",
+"This script climbs in steps: the ramp-up is that of each step and the duration is the time at full load.": "Este script sube por escalones: la subida es la de cada escalón y la duración es el tiempo con la carga completa.",
+"With {0} users: about {1} min to reach them all and {2} min in total.": "Con {0} usuarios: unos {1} min para llegar a todos y {2} min en total.",
+"The users of this script cannot be chosen here:": "Los usuarios de este script no se pueden elegir aquí:",
+"Prepare this script": "Preparar este script",
+"Change this script so its users can be chosen in each run? A copy of the current file is kept.": "¿Cambiar este script para poder elegir sus usuarios en cada ejecución? Se guarda una copia del archivo actual.",
+"its load is a table of steps inside the script (UltimateThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (UltimateThreadGroup): cámbiala en JMeter",
+"its load is a table of steps inside the script (ArrivalsThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (ArrivalsThreadGroup): cámbiala en JMeter",
+"its load is a table of steps inside the script (FreeFormArrivalsThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (FreeFormArrivalsThreadGroup): cámbiala en JMeter"
 }

@@ -112,14 +112,18 @@ def project_criteria(name):
             v = (f.get(key) or "").strip()
             if v:
                 float(v)
-        for key, low, high in (("stop_p95", 1, 3600000), ("stop_err", 0.01, 100), ("stop_sustain", 30, 900),
+        for key, low, high in (("stop_p95", 1, 3600000), ("stop_err", 0, 100), ("stop_sustain", 30, 900),
                                ("stop_grace", 0, 3600)):
             v = (f.get(key) or "").strip()
             if v and not low <= float(v) <= high:
                 raise ValueError
-        fields = dict(f.to_dict(), stop_on="1" if f.get("stop_on") else "")
+        fields = f.to_dict()
+        if f.get("stop_asked"):      # the form leaves the automatic stop out without AWS mode: keep what the project has
+            fields["stop_on"] = "1" if f.get("stop_on") else ""
+        else:
+            fields = {k: v for k, v in fields.items() if k not in rpt.STOP_KEYS}
         status = team.save_profile(name, fields, g.user["username"])
-        if fields["stop_on"] and not rpt.stop_rule(name):
+        if fields.get("stop_on") and not rpt.stop_rule(name):
             flash("The automatic stop needs a limit: write one, or an acceptance criterion.", "warn")
         flash(f"Acceptance criteria {status}.", "ok" if "shared with" in status else "warn")
     except ValueError:
@@ -258,6 +262,12 @@ def schedules():
                                  settings.parse_emails(f.get("extra_emails", "")),
                                  stop_after=bool(f.get("stop_after")))
                 flash("Execution scheduled.", "ok")
+                from . import loadplan, projects as prj
+                unread = loadplan.ignored(f.get("project", ""), prj.get_tag(f.get("project", ""), f.get("tag", ""))["script"],
+                                          (f.get("props") or "").split())
+                if unread:
+                    flash(f"The script of this tag never reads {', '.join(unread)}: the scheduled test will use the load written "
+                          "inside the script. Prepare it in project → Scripts → Load from the run.", "warn")
             elif action == "toggle":
                 s = next(x for x in scheduler.load() if x["id"] == f.get("id"))
                 scheduler.update(s["id"], enabled=not s["enabled"])

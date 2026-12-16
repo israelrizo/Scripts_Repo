@@ -15,6 +15,7 @@ from . import aws
 from .config import Config
 
 EVERY = 30
+KEEP_DAYS = 90        # files of older runs are deleted (the record of the run keeps its summary)
 KEEP = 2000           # readings per server kept for a run (about 16 h)
 # reading: (limit, over when, text)
 LIMITS = {"cpu": (80, "high", "CPU at {} %"),
@@ -148,10 +149,20 @@ def check_before(ids, log):
         log(f"generators: could not be checked ({str(exc)[:120]})")
 
 
+def _clean():
+    for f in (Config.INSTANCE_DIR / "health").glob("*.json"):
+        try:
+            if time.time() - f.stat().st_mtime > KEEP_DAYS * 86400:
+                f.unlink()
+        except OSError:
+            pass        # another thread deleted it, or Windows has it open: next time
+
+
 def follow(run_id, ids, log):
     """Read the generators while the run lasts (a thread per run)."""
     from . import runner
     warned = set()
+    _clean()
     while True:
         meta = runner.get(run_id)
         if not meta or meta["status"] not in ("running", "stopping"):
