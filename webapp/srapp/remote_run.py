@@ -207,6 +207,16 @@ done
 """
 
 
+def _unix_scripts(meta, root):
+    """Shell lines that take the Windows line ends out of the scripts this run uses, however they got there (rsync copies
+    them as they are, an older version of the app, somebody by hand). Not with the git method: the servers have their
+    own clone and changing it would stop its next update."""
+    if (meta.get("sync_method") or "git") != "push":
+        return ""
+    return (f"for f in *.sh {q(root + '/webapp/bin/jmeter')}; do\n"
+            "  [ -f \"$f\" ] && grep -q $'\\r' \"$f\" && sed -i.crlf $'s/\\r$//' \"$f\" && rm -f \"$f.crlf\"\ndone\n")
+
+
 def _launch(run_id, meta, master, ips, L):
     j = _jdir()
     root = aws.remote_root()
@@ -226,7 +236,7 @@ fi
 if [ "$N" -ge "$MAX" ]; then echo "@@BUSYMAX@@ $N"; exit 75; fi
 REAL=$(command -v jmeter) || {{ echo "@@NOJMETER@@"; exit 76; }}
 cd {q(root + '/' + proj)} || exit 77
-export PATH={q(root + '/webapp/bin')}:"$PATH"
+{_unix_scripts(meta, root)}export PATH={q(root + '/webapp/bin')}:"$PATH"
 export SR_REAL_JMETER="$REAL" SR_EXTRA_PROPS={q(' '.join(meta['props']))} SR_REMOTE_HOSTS={q(','.join(ips))}
 S=""; command -v setsid >/dev/null 2>&1 && S=setsid
 $S nohup bash -c 'bash run_by_tag.sh "$0"; echo $? > "$1"' {q(meta['tag'])} "$J/runs/$RUN.rc" > "$J/runs/$RUN.log" 2>&1 < /dev/null 9>&- &

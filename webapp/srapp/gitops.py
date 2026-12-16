@@ -28,7 +28,25 @@ class PullLater(GitError):
 _pull_lock = threading.Lock()
 
 
+_fetch_lock = threading.Lock()
+
+
 def _git(*args, timeout=60, check=True):
+    """Run git in the clone. One fetch at a time: the app also fetches in the background (version, notifications) and
+    two at once fail with "cannot lock ref". Another program can be fetching too (an editor): try again."""
+    if "fetch" not in args[:3]:
+        return _run_git(args, timeout, check)
+    with _fetch_lock:
+        for wait in (1, 3, None):
+            try:
+                return _run_git(args, timeout, check)
+            except GitError as exc:
+                if wait is None or "cannot lock ref" not in str(exc):
+                    raise
+                time.sleep(wait)
+
+
+def _run_git(args, timeout, check):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", LC_ALL="C")
     if os.name != "nt":
         env["GIT_ASKPASS"] = "true"
