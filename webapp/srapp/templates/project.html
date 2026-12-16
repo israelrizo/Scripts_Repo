@@ -225,7 +225,7 @@
             </details>
             <form method="post" action="{{ url_for('folder_action', name=name) }}" data-confirm="Delete the folder tests/{{ f.path }}? Only empty folders can be deleted.">{{ csrf() }}
               <input type="hidden" name="action" value="delete"><input type="hidden" name="path" value="{{ f.path }}">
-              <button class="btn sm danger" aria-label="Delete {{ f.path }}" {% if f.jmx %}title="Contains JMeter scripts: it cannot be deleted"{% endif %}>🗑</button></form>
+              <button class="btn sm danger" aria-label="Delete {{ f.path }}" {% if f.jmx %}title="Contains JMeter scripts: it cannot be deleted"{% endif %}>{{ icon('trash') }}</button></form>
           </div></td>
           {% endif %}
         </tr>
@@ -542,7 +542,7 @@
             <input type="hidden" name="action" value="rename"><input type="hidden" name="db" value="{{ d }}">
             <input type="text" name="new_db" required pattern="[A-Za-z0-9_.\-]{1,80}" aria-label="New name for {{ d }}" placeholder="correct_name_db">
             <button class="btn sm primary">Rename</button></form></details>
-        <details class="folder-edit"><summary class="btn sm danger" aria-label="Delete {{ d }}">🗑 Delete</summary>
+        <details class="folder-edit"><summary class="btn sm danger" aria-label="Delete {{ d }}">{{ icon('trash') }} Delete</summary>
           <form method="post" action="{{ url_for('influx_create_db', name=name) }}" class="row mt">{{ csrf() }}
             <input type="hidden" name="action" value="delete"><input type="hidden" name="db" value="{{ d }}">
             <input type="text" name="confirm" required autocomplete="off" aria-label="Type {{ d }} to confirm" placeholder="type {{ d }} to confirm">

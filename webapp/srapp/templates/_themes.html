@@ -1,0 +1,3 @@
+{% for key, label, about in [('performance', 'Performance', 'Load, response time and limits first'), ('console', 'Console', 'A terminal, all in monospace'), ('visor', 'Visor', 'The heads-up display of a game')] %}
+<button type="button" class="theme-opt" data-set-theme="{{ key }}" aria-pressed="false"><span class="swatch sw-{{ key }}" aria-hidden="true"><i></i><i></i><i></i></span><span><b>{{ tr(label) }}</b><small>{{ tr(about) }}</small></span></button>
+{% endfor %}

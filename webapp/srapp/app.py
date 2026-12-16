@@ -18,6 +18,7 @@ from . import confluence, i18n, influx, projects, runner, settings, totp, users,
 from . import compare as cmp
 from . import report as rpt
 from .config import Config, load_secret_key
+from .icons import icon
 from .repolock import RepoBusy, edits_repo
 
 app = Flask(__name__)
@@ -64,6 +65,7 @@ def csrf_token():
 
 
 app.jinja_env.globals["csrf_token"] = csrf_token
+app.jinja_env.globals["icon"] = icon
 i18n.init_app(app)
 app.jinja_env.globals["csp_nonce"] = lambda: g.get("csp_nonce", "")
 
@@ -131,7 +133,7 @@ def _headers(resp):
 def _ctx():
     return {"me": g.get("user"), "can": can, "cfg": Config, "grafana_url": settings.get()["grafana"].get("url"),
             "grafana_link": settings.grafana_link, "crit_presets": rpt.CRITERIA_PRESETS, "app_version": version.info,
-            "watch_url": settings.watch_url}
+            "watch_url": settings.watch_url, "p95_limit": rpt.p95_limit}
 
 
 def can(role):

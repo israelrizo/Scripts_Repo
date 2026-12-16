@@ -35,10 +35,37 @@ window.SR = window.SR || {};
       scales: {
         x: { type: 'linear', min: win && win[0], max: win && win[1], grid: { color: grid },
           ticks: { color: text, maxTicksLimit: 8, callback(v) { return (this.max - this.min) > 20 * 3600e3 ? fmtDay(v) : fmtTime(v); } } },
-        y: { beginAtZero: true, ticks: { color: text }, grid: { color: grid }, title: { display: !!yTitle, text: yTitle, color: text } },
+        // fixed width: the charts are stacked and must share the same time axis
+        y: { beginAtZero: true, afterFit(s) { s.width = 70; }, ticks: { color: text }, grid: { color: grid }, title: { display: !!yTitle, text: yTitle, color: text } },
       },
     };
   }
+  // The limit of the project (acceptance criteria) on the response time chart.
+  const limitPlugin = (limit) => ({
+    id: 'srLimit',
+    afterDatasetsDraw(chart) {
+      const a = chart.chartArea, y = a && chart.scales.y.getPixelForValue(limit);
+      if (!a || y < a.top || y > a.bottom) return;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.strokeStyle = ctx.fillStyle = css('--err'); ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke();
+      ctx.font = '12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      ctx.fillText(`${SR.t('Limit')} ${fmtNum(limit)} ms`, a.right - 4, y - 4);
+      ctx.restore();
+    },
+  });
+  // The same moment on every time chart while the pointer is over one of them (live.cross = epoch ms).
+  const crossPlugin = (live) => ({
+    id: 'srCross',
+    afterDraw(chart) {
+      const a = chart.chartArea, s = chart.scales.x;
+      if (live.cross == null || !a || live.cross < s.min || live.cross > s.max) return;
+      const ctx = chart.ctx, x = Math.round(s.getPixelForValue(live.cross)) + 0.5;
+      ctx.save(); ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke(); ctx.restore();
+    },
+  });
   const xy = (pts) => pts.map(([x, y]) => ({ x, y }));
   const line = (label, pts, color, extra = {}) => ({ label, data: xy(pts), borderColor: color, backgroundColor: color + '33',
     borderWidth: 2, pointRadius: 0, tension: 0.25, ...extra });
@@ -58,6 +85,9 @@ window.SR = window.SR || {};
       this.win = null;  // [start, end] ms of the data on screen
       this.seq = 0;
       this.charts = {};
+      this.limit = Number(root.dataset.limit) || 0;
+      this.cross = null;
+      window.addEventListener('jmcc:theme', () => this.recolor());
       this.timer = null;
       const out = root.querySelector('[data-role="zoom-out"]'), reset = root.querySelector('[data-role="zoom-reset"]');
       if (out) out.addEventListener('click', () => this.zoomOut());
@@ -120,7 +150,12 @@ window.SR = window.SR || {};
         c.setPointerCapture(ev.pointerId);
         ev.preventDefault();
       });
-      c.addEventListener('pointermove', (ev) => { if (!sel) return; sel.x1 = clamp(px(ev)); chart.draw(); });
+      c.addEventListener('pointermove', (ev) => {
+        if (sel) { sel.x1 = clamp(px(ev)); chart.draw(); return; }
+        const a = chart.chartArea, x = px(ev);
+        this.moveCross(a && x >= a.left && x <= a.right ? chart.scales.x.getValueForPixel(x) : null);
+      });
+      c.addEventListener('pointerleave', () => this.moveCross(null));
       const finish = (apply) => {
         if (!sel) return;
         const s = sel; sel = chart.$sel = null; chart.draw();
@@ -132,6 +167,21 @@ window.SR = window.SR || {};
       c.addEventListener('pointercancel', () => finish(false));
       c.addEventListener('dblclick', () => this.zoomOut());
     }
+    moveCross(t) {
+      if (t === this.cross) return;
+      this.cross = t;
+      Object.values(this.charts).forEach((ch) => { if (ch.config.type === 'line') ch.draw(); });
+    }
+    recolor() {   // another theme: the colours are read from the CSS when a chart is built
+      if (!this.last) return;
+      const text = css('--muted'), grid = css('--border');
+      this.render(this.last);
+      Object.values(this.charts).forEach((ch) => {
+        Object.values(ch.options.scales || {}).forEach((s) => { if (s.ticks) s.ticks.color = text; if (s.grid) s.grid.color = grid; if (s.title) s.title.color = text; });
+        if (ch.options.plugins.legend.labels) ch.options.plugins.legend.labels.color = text;
+        ch.update('none');
+      });
+    }
     canvas(name) { return this.root.querySelector(`[data-chart="${name}"]`); }
     chart(name, config) {
       const ch = this.charts[name];
@@ -142,7 +192,7 @@ window.SR = window.SR || {};
         ch.update('none');
       } else {
         const timeSeries = config.type === 'line';
-        if (timeSeries) config.plugins = [selectionPlugin];
+        if (timeSeries) config.plugins = [selectionPlugin, crossPlugin(this), ...(name === 'rt' && this.limit ? [limitPlugin(this.limit)] : [])];
         this.charts[name] = new Chart(this.canvas(name), config);
         if (timeSeries) this.attachZoom(this.charts[name]);
       }
@@ -185,24 +235,33 @@ window.SR = window.SR || {};
       if (cls !== undefined) el.parentElement.className = 'kpi ' + cls;
     }
     render(d) {
+      this.last = d;
       const t = d.totals;
       const peak = (pts) => pts.reduce((m, p) => Math.max(m, p[1] || 0), 0);
       this.kpi('req', fmtNum(t.req));
       this.kpi('err', fmtNum(t.err), t.err ? 'bad' : 'good');
       this.kpi('error_pct', fmtNum(t.error_pct, 2) + ' %', t.error_pct > 1 ? 'bad' : 'good');
       this.kpi('avg', t.avg == null ? '—' : fmtNum(t.avg) + ' ms');
-      this.kpi('p95', t.p95 == null ? '—' : fmtNum(t.p95) + ' ms');
+      const over = this.limit && t.p95 != null ? t.p95 / this.limit : 0;
+      this.kpi('p95', t.p95 == null ? '—' : fmtNum(t.p95) + ' ms', over ? (over > 1 ? 'bad' : 'good') : '');
+      const bar = this.root.querySelector('[data-role="margin"]');
+      if (bar) {
+        bar.style.width = Math.min(100, over * 100) + '%';
+        this.root.querySelector('[data-role="margin-text"]').textContent = over ? SR.t('{0}% of the limit', fmtNum(over * 100)) : '';
+      }
       this.kpi('vu', fmtNum(peak(d.vusers)));
       this.kpi('hps', fmtNum(peak(d.hps), 1));
 
       const win = [d.start, d.end];
-      const accent = css('--accent') || PALETTE[0], err = css('--err') || PALETTE[1];
+      const load = css('--load') || PALETTE[3], rt = css('--rt') || PALETTE[0], tp = css('--tp') || PALETTE[2], err = css('--err') || PALETTE[1];
       this.chart('vusers', { type: 'line', options: baseOptions('users', win),
-        data: { datasets: [line('Active threads', d.vusers, accent, { fill: true, stepped: true, tension: 0 })] } });
+        data: { datasets: [line('Active threads', d.vusers, load, { fill: true, stepped: true, tension: 0 })] } });
       this.chart('hits', { type: 'line', options: baseOptions('per second', win),
-        data: { datasets: [line('Hits/s', d.hps, PALETTE[2]), line('Errors/s', d.eps, err)] } });
-      this.chart('rt', { type: 'line', options: baseOptions('ms', win),
-        data: { datasets: [line('Average', d.avg, accent), line('95th percentile', d.p95, PALETTE[3], { borderDash: [6, 3] })] } });
+        data: { datasets: [line('Hits/s', d.hps, tp), line('Errors/s', d.eps, err)] } });
+      const rtOptions = baseOptions('ms', win);
+      if (this.limit) rtOptions.scales.y.suggestedMax = this.limit * 1.1;   // the limit is always in sight
+      this.chart('rt', { type: 'line', options: rtOptions,
+        data: { datasets: [line('95th percentile', d.p95, rt, { borderWidth: 3 }), line('Average', d.avg, tp, { borderDash: [6, 3] })] } });
 
       const codes = d.codes.length ? d.codes : [{ code: 'no data', count: 1 }];
       const ERR = [PALETTE[1], PALETTE[3], PALETTE[4], PALETTE[5], PALETTE[6], PALETTE[8], PALETTE[7], PALETTE[0]];
@@ -291,11 +350,13 @@ window.SR = window.SR || {};
   };
 
   // ---- report comparison charts ----
+  window.addEventListener('jmcc:theme', () => { if (document.getElementById('cmp-data')) SR.compareCharts(); });
   SR.compareCharts = () => {
     const el = document.getElementById('cmp-data');
     if (!el || !window.Chart) return;
     const d = JSON.parse(el.textContent);
     const muted = css('--muted'), grid = css('--border');
+    ['cmp-tx', 'cmp-delta', 'cmp-trend'].forEach((id) => Chart.getChart(id)?.destroy());   // drawn again with another theme
     const short = (r) => r.replace(/^(Run|Ejecucion)_/, '').slice(0, 13);
     const axes = { x: { ticks: { color: muted }, grid: { color: grid } }, y: { beginAtZero: true, ticks: { color: muted }, grid: { color: grid } } };
     const base = { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: muted, boxWidth: 12 } } } };
@@ -315,8 +376,8 @@ window.SR = window.SR || {};
     const tr = d.trend;
     new Chart(document.getElementById('cmp-trend'), { type: 'line', options: { ...base, scales: { ...axes, y1: { position: 'right', beginAtZero: true, ticks: { color: muted }, grid: { display: false } } } },
       data: { labels: tr.map((x) => short(x.run)), datasets: [
-        { label: 'Avg (ms)', data: tr.map((x) => x.avg_ms), borderColor: PALETTE[0], backgroundColor: PALETTE[0], tension: 0.2 },
-        { label: 'p95 (ms)', data: tr.map((x) => x.p95_ms), borderColor: PALETTE[3], backgroundColor: PALETTE[3], tension: 0.2 },
-        { label: 'Error %', data: tr.map((x) => x.error_pct), borderColor: PALETTE[1], backgroundColor: PALETTE[1], yAxisID: 'y1', borderDash: [5, 3], tension: 0.2 }] } });
+        { label: 'Avg (ms)', data: tr.map((x) => x.avg_ms), borderColor: css('--tp'), backgroundColor: css('--tp'), tension: 0.2 },
+        { label: 'p95 (ms)', data: tr.map((x) => x.p95_ms), borderColor: css('--rt'), backgroundColor: css('--rt'), tension: 0.2 },
+        { label: 'Error %', data: tr.map((x) => x.error_pct), borderColor: css('--err'), backgroundColor: css('--err'), yAxisID: 'y1', borderDash: [5, 3], tension: 0.2 }] } });
   };
 })(window.SR);

@@ -4,7 +4,17 @@
 {% block content %}
 <div class="page-head"><div><h1>Settings</h1><p class="sub">Global configuration (admin). Secrets are encrypted in <code>webapp/instance/</code>.</p></div></div>
 
-<div class="panel" id="influx">
+<nav class="panel" aria-label="Integrations">
+  <h2>Integrations</h2>
+  <p class="hint">Choose one to configure it.</p>
+  <div class="integrations">
+    {% for anchor, label, ok in [('aws', 'AWS', s.aws.enabled and s.aws.master), ('influx', 'InfluxDB', influx_url), ('newrelic', 'New Relic', s.newrelic.enabled and s.newrelic.api_key_enc), ('grafana', 'Grafana', s.grafana.url), ('smtp', 'E-mail', s.smtp.enabled and s.smtp.user), ('chat', 'Google Chat', s.chat.enabled and s.chat.spaces), ('jira', 'Jira', s.jira.url), ('bitbucket', 'Bitbucket', s.bitbucket.workspace), ('team', 'Team', s.team.auto_sync), ('app', 'Application', s.app.public_url)] %}
+    <a href="#{{ anchor }}"><b>{{ tr(label) }}</b><span class="badge {{ 'up' if ok }}">{{ tr('configured' if ok else 'not configured') }}</span></a>
+    {% endfor %}
+  </div>
+</nav>
+
+<div class="panel mt" id="influx">
   <h2>InfluxDB diagnostics <span class="muted" style="font-weight:400">· {{ influx_url }}</span></h2>
   <p class="hint">Runs every query the Live monitor uses, one by one, and shows the exact InfluxDB answer. Use it when the monitor shows errors.</p>
   <form class="toolbar" method="get" action="{{ url_for('admin_settings', _anchor='influx') }}">

@@ -7,52 +7,68 @@
   <title>{{ tr(self.title()) }} · Control Center</title>
   {% if false %}{% block title %}JMeter Control Center{% endblock %}{% endif %}
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand/favicon.svg') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='themes.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
+{% macro item(href, label, ico, on, ext=false) %}<a href="{{ href }}" class="{{ 'active' if on }}"{% if on %} aria-current="page"{% endif %}{% if ext %} target="_blank" rel="noopener"{% endif %}>{{ icon(ico) }}<span>{{ tr(label) }}{{ ' ↗' if ext }}</span></a>{% endmacro %}
 {% if me %}
-<header class="topbar">
+{% set ep = request.endpoint %}
+<div class="shell">
+<aside class="side" id="side">
   <a class="brand" href="{{ url_for('dashboard') }}">
-    <picture>
-      <source srcset="{{ url_for('static', filename='brand/mark-dark.svg') }}" media="(prefers-color-scheme: dark)">
-      <img src="{{ url_for('static', filename='brand/mark.svg') }}" alt="" width="30" height="30">
-    </picture>
-    <span class="brand-text"><small>JMETER</small>Control Center</span>
+    <img class="on-light" src="{{ url_for('static', filename='brand/logo.svg') }}" alt="JMeter Control Center" width="216" height="48">
+    <img class="on-dark" src="{{ url_for('static', filename='brand/logo-dark.svg') }}" alt="JMeter Control Center" width="216" height="48">
   </a>
   <nav class="nav" aria-label="Main">
-    {% set ep = request.endpoint %}
-    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep in ('dashboard','project','compare','confluence_report') }}">Projects</a>
-    <a href="{{ url_for('team_dashboard') }}" class="{{ 'active' if ep == 'team_dashboard' }}">Dashboard</a>
-    <a href="{{ url_for('runs') }}" class="{{ 'active' if ep in ('runs','run_detail') }}">Executions</a>
-    <a href="{{ url_for('schedules') }}" class="{{ 'active' if ep == 'schedules' }}">Schedules</a>
-    {% if aws_mode %}<a href="{{ url_for('servers_page') }}" class="{{ 'active' if ep == 'servers_page' }}">Servers</a>{% endif %}
-    <a href="{{ url_for('monitor') }}" class="{{ 'active' if ep == 'monitor' }}">Live monitor</a>
-    {% if grafana_url %}<a href="{{ url_for('tunnel_go', name='grafana', next=(grafana_link() or grafana_url)) if aws_mode else (grafana_link() or grafana_url) }}" target="_blank" rel="noopener">Grafana ↗</a>{% endif %}
-    <a href="{{ url_for('git_page') }}" class="{{ 'active' if ep == 'git_page' }}">Git</a>
+    <span class="nav-group">Tests</span>
+    {{ item(url_for('monitor'), 'Live monitor', 'pulse', ep == 'monitor') }}
+    {{ item(url_for('runs'), 'Executions', 'list', ep in ('runs', 'run_detail', 'watch_run')) }}
+    {{ item(url_for('schedules'), 'Schedules', 'calendar', ep == 'schedules') }}
+    <span class="nav-group">Team</span>
+    {{ item(url_for('dashboard'), 'Projects', 'folder', ep in ('dashboard', 'project', 'compare', 'confluence_report', 'new_project')) }}
+    {{ item(url_for('team_dashboard'), 'Team dashboard', 'chart', ep == 'team_dashboard') }}
+    {{ item(url_for('git_page'), 'Git', 'branch', ep == 'git_page') }}
+    <span class="nav-group">System</span>
+    {% if aws_mode %}{{ item(url_for('servers_page'), 'Servers', 'server', ep == 'servers_page') }}{% endif %}
+    {% if grafana_url %}{{ item(url_for('tunnel_go', name='grafana', next=(grafana_link() or grafana_url)) if aws_mode else (grafana_link() or grafana_url), 'Grafana', 'grid', false, true) }}{% endif %}
+    {{ item(url_for('confluence_settings'), 'My connections', 'plug', ep == 'confluence_settings') }}
     {% if can('admin') %}
-      <a href="{{ url_for('admin_users') }}" class="{{ 'active' if ep == 'admin_users' }}">Users</a>
-      <a href="{{ url_for('admin_settings') }}" class="{{ 'active' if ep == 'admin_settings' }}">Settings</a>
+    {{ item(url_for('admin_users'), 'Users', 'users', ep == 'admin_users') }}
+    {{ item(url_for('admin_settings'), 'Settings', 'settings', ep == 'admin_settings') }}
     {% endif %}
   </nav>
-  <button type="button" class="btn sm primary quick-btn" id="quick-open" aria-keyshortcuts="Control+K Meta+K" title="Quick run (Ctrl+K)">▶ Quick run <kbd>Ctrl K</kbd></button>
-  <div class="user">
-    <a href="{{ url_for('confluence_settings') }}" title="My Confluence / Jira / Bitbucket connection">Atlassian</a>
+  <div class="side-foot">
+    <a href="{{ url_for('account') }}" class="{{ 'active' if ep == 'account' }}" title="My account">{{ icon('user') }}<span>{{ me.username }}</span></a> <span class="chip">{{ tr(me.role) }}</span>
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn">Sign out</button></form>
+  </div>
+</aside>
+<div class="main-col">
+<header class="topbar">
+  <button type="button" class="btn side-btn" id="side-btn" aria-expanded="false" aria-controls="side" aria-label="Menu">{{ icon('menu') }}</button>
+  <button type="button" class="btn primary quick-btn" id="quick-open" aria-keyshortcuts="Control+K Meta+K" title="Quick run (Ctrl+K)">▶ Quick run <kbd>Ctrl K</kbd></button>
+  <div class="tools">
+    {% include "_mode.html" %}
+    <div class="pop">
+      <button type="button" class="btn icon-btn" id="theme-btn" aria-expanded="false" aria-controls="theme-menu" title="Interface theme" aria-label="Interface theme">{{ icon('theme') }}</button>
+      <div class="pop-panel" id="theme-menu" role="group" aria-label="Interface theme" hidden>{% include "_themes.html" %}</div>
+    </div>
     <form method="post" action="{{ url_for('account') }}" class="lang-switch"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lang"><input type="hidden" name="next" value="{{ request.full_path }}">
-      {% for code in LANGS %}<button class="linkbtn {{ 'active' if current_lang() == code }}" name="lang" value="{{ code }}" aria-pressed="{{ 'true' if current_lang() == code else 'false' }}" title="{{ LANGS[code] }}">{{ code|upper }}</button>{% endfor %}</form>
+      {% for code in LANGS %}<button class="{{ 'active' if current_lang() == code }}" name="lang" value="{{ code }}" aria-pressed="{{ 'true' if current_lang() == code else 'false' }}" title="{{ LANGS[code] }}">{{ code|upper }}</button>{% endfor %}</form>
     <div class="notif">
-      <button type="button" class="linkbtn notif-btn" id="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notifications">🔔<span class="notif-count" id="notif-count" hidden></span></button>
+      <button type="button" class="btn icon-btn notif-btn" id="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notifications">{{ icon('bell') }}<span class="notif-count" id="notif-count" hidden></span></button>
       <div class="notif-panel" id="notif-panel" role="region" aria-label="Notifications" hidden>
         <div class="notif-head"><b>Notifications</b><button type="button" class="linkbtn" id="notif-read">Mark all as read</button></div>
         <ul id="notif-list"><li class="muted">Loading…</li></ul>
         <a class="hint" href="{{ url_for('account', _anchor='notify-prefs') }}">Notification preferences</a>
       </div>
     </div>
-    <a href="{{ url_for('account') }}">{{ me.username }}</a> <span class="chip">{{ tr(me.role) }}</span>
-    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn">Sign out</button></form>
   </div>
 </header>
+{% else %}<div class="login-tools">{% include "_mode.html" %}</div>
 {% endif %}
 <main id="main" tabindex="-1">
   {% with msgs = get_flashed_messages(with_categories=true) %}
@@ -68,6 +84,8 @@
     {% elif v.behind %}<span class="update" role="status">⬆ New version available ({{ v.behind }} change{{ 's' if v.behind != 1 }}) · <a href="{{ url_for('git_page') }}">update on the Git page (Pull)</a>, then restart the app</span>{% endif %}
   {% else %}JMeter Control Center · version unknown (not a git checkout){% endif %}
 </footer>
+</div>
+</div>
 {% endif %}
 {% if me %}
 <dialog id="dlg-quick" aria-labelledby="quick-title" class="quick">

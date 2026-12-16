@@ -238,7 +238,7 @@ window.SR = window.SR || {};
       if (d.error) t.textContent = 'AWS: ' + d.error;
       else if (Array.isArray(d.active) && d.active.length) {
         const max = d.max_runs || 3;
-        t.replaceChildren(document.createTextNode('🔒 ' + SR.t('{0}/{1} test slots in use on the Master (one per project):', d.active.length, max)));
+        t.replaceChildren(document.createTextNode(SR.t('{0}/{1} test slots in use on the Master (one per project):', d.active.length, max)));
         const ul = document.createElement('ul');
         d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · ' + SR.t('using the Slaves') : ''} `;
           const id = document.createElement('a'); id.className = 'mono'; id.href = '/watch/' + encodeURIComponent(a.run); id.textContent = a.run; li.append(' · ' + SR.t('run') + ' ', id);
@@ -528,7 +528,7 @@ window.SR = window.SR || {};
         const tr = document.createElement('tr');
         tr.append(cell(link(r.url, r.run, 'mono')), cell(r.project || '?'),
           cell(Object.assign(document.createElement('code'), { textContent: r.tag }), r.distributed ? ' · Slaves' : ''),
-          cell(r.user), cell(link(r.url, '👁 ' + SR.t('Watch'), 'btn sm primary')));
+          cell(r.user), cell(link(r.url, SR.t('Watch'), 'btn sm primary')));
         return tr;
       }));
     } catch (e) { /* signed out or offline: next round */ }

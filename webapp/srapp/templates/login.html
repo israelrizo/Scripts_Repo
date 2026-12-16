@@ -3,7 +3,7 @@
 {% block content %}
 <div class="login-wrap">
   <div class="login">
-    <picture><source srcset="{{ url_for('static', filename='brand/logo-dark.svg') }}" media="(prefers-color-scheme: dark)"><img class="login-logo" src="{{ url_for('static', filename='brand/logo.svg') }}" alt="JMeter Control Center"></picture>
+    <img class="login-logo on-light" src="{{ url_for('static', filename='brand/logo.svg') }}" alt="JMeter Control Center"><img class="login-logo on-dark" src="{{ url_for('static', filename='brand/logo-dark.svg') }}" alt="JMeter Control Center">
     {% if no_users %}
       <div class="panel">
         <h2>No users configured</h2>
