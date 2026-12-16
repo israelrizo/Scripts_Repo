@@ -15,6 +15,7 @@ their own working copy, the same way as a manual
   (results of other engineers, .jmcc locks) are never deleted, not even by a mirror sync.
 """
 import base64
+import io
 import os
 import re
 import shlex
@@ -426,6 +427,12 @@ def _rsync(iid, mirror, log, timeout, only=None, skip=()):
     return 0, "\n".join(outs), total
 
 
+def unix_lines(data):
+    """Shell scripts as Linux needs them. Git for Windows turns their line ends into CRLF when it brings a teammate's
+    version (core.autocrlf, invisible in git status) and bash fails with "$'\\r': command not found"."""
+    return data.replace(b"\r\n", b"\n")
+
+
 def _iter_files(only=None, skip=()):
     base = local_root()
     starts = [base / rel for rel in only] if only else [base]
@@ -465,8 +472,13 @@ def _tar(iid, mirror, log, timeout, only=None, skip=()):
                 info.uid = info.gid = 0
                 info.uname = info.gname = ""
                 info.mode = 0o755 if rel.endswith(".sh") or rel == "webapp/bin/jmeter" else 0o644
-                with open(path, "rb") as fh:
-                    tf.addfile(info, fh)
+                if rel.endswith(".sh") or rel == "webapp/bin/jmeter":
+                    data = unix_lines(path.read_bytes())
+                    info.size = len(data)
+                    tf.addfile(info, io.BytesIO(data))
+                else:
+                    with open(path, "rb") as fh:
+                        tf.addfile(info, fh)
                 count += 1
         proc.stdin.close()
     except (BrokenPipeError, OSError):
