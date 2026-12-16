@@ -1,0 +1,7 @@
+{# Health of the load generators. Needs: health_url, live (bool). Filled by SR.health (app.js) #}
+<div class="panel mt" id="gen-health" data-url="{{ health_url }}" data-live="{{ 1 if live else 0 }}"{% if not live %} hidden{% endif %}>
+  <h2>Load generators</h2>
+  <div id="gen-alert" role="status"></div>
+  <div class="grid gens" id="gen-nodes"><p class="muted">Waiting for the first reading…</p></div>
+  <p class="hint">Read every 30 s. If a generator is short of CPU, memory or ports, the times may be its own and not those of the system.</p>
+</div>

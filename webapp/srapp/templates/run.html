@@ -71,6 +71,7 @@
     <div class="panel mt muted">No InfluxDB Backend Listener enabled in this script, live charts unavailable.</div>
   {% endif %}
 {% endif %}
+{% if run.kind == 'test' and run.mode == 'aws' %}{% with health_url=url_for('run_health', run_id=run.id), live=run.status in ('running', 'starting', 'stopping') %}{% include "_health.html" %}{% endwith %}{% endif %}
 {% if metrics_first %}{{ console_panel }}{% endif %}
 {% endblock %}
 {% block scripts %}

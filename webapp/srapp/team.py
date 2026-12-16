@@ -32,7 +32,7 @@ BATCH = 20                # records per SSM command (gzip + base64 must stay und
 _lock = threading.Lock()
 
 REC_KEYS = ("id", "project", "tag", "script", "props", "distributed", "status", "created", "started", "ended",
-            "returncode", "result_dir", "result_remote_only", "jira", "notes", "error", "auto_stop")
+            "returncode", "result_dir", "result_remote_only", "jira", "notes", "error", "auto_stop", "health")
 
 
 class TeamError(RuntimeError):
