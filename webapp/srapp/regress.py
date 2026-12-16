@@ -15,7 +15,7 @@ PCT = 15                 # default of "worse than before" (%)
 FLOOR = 30               # ms: less than this is noise whatever the percentage
 ERR = 1.0                # points of error rate
 LAST, NEED = 5, 3        # earlier tests used, and how many are needed without a baseline
-MAX_TX = 80              # transactions shared with the team per test
+MAX_TX = 50              # transactions shared with the team per test
 UNFIT = {"generator", "few"}         # alerts of measure.py that make the times useless for comparing
 
 
