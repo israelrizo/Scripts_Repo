@@ -23,8 +23,9 @@ TEAM_EVERY = 90
 REPO_EVERY = 30 * 60
 _lock = threading.Lock()
 _thread = None
-_state = {"active": None, "repo_at": 0.0, "live": [], "live_at": 0.0}
+_state = {"active": None, "repo_at": 0.0, "live": [], "live_at": 0.0, "seen_at": 0.0}
 LIVE_MAX = 25            # seconds a page may show the last look at the Master before asking for a new one
+LIVE_STALE = 180         # seconds without reaching the Master after which its last list is no longer shown
 _team_lock = threading.Lock()
 
 
@@ -84,13 +85,15 @@ def mark_read(username, ids=None):
 # --------------------------------------------------------------------------- sources
 def live_runs():
     """Tests on the Master right now, from the last look (never waits for AWS: pages call this). A look older than
-    LIVE_MAX starts a new one in the background. {at, runs: [{run, user, tag, project, distributed, here}]}"""
+    LIVE_MAX starts a new one in the background. When the Master cannot be reached (AWS session expired) the list is
+    dropped after LIVE_STALE: those tests may have ended. `at` is the last successful look. {at, runs: [{run, user, tag, project, distributed, here}]}"""
     from . import settings
     if not settings.aws_mode():
         return {"at": 0, "runs": []}
     if time.time() - _state["live_at"] > LIVE_MAX and not _team_lock.locked():
         threading.Thread(target=_look, daemon=True, name="team-live").start()
-    return {"at": _state["live_at"], "runs": _state["live"]}
+    fresh = time.time() - _state["seen_at"] < LIVE_STALE
+    return {"at": _state["seen_at"], "runs": _state["live"] if fresh else []}
 
 
 def _look():
@@ -116,10 +119,10 @@ def _check_team_runs():
         return
     inst = next((i for i in aws.instances(max_age=60) if i["id"] == master), None)
     if not inst or inst["state"] != "running" or not inst["ssm"]:
-        _state.update(active={}, live=[], live_at=time.time())
+        _state.update(active={}, live=[], live_at=time.time(), seen_at=time.time())
         return
     slots = [dict(a, here=bool(runner.get(a["run"]))) for a in remote_run.master_active()]
-    _state.update(live=slots, live_at=time.time())
+    _state.update(live=slots, live_at=time.time(), seen_at=time.time())
     current = {a["run"]: a for a in slots if not a["here"]}   # not launched here
     before = _state["active"] or {}
     for run, a in current.items():

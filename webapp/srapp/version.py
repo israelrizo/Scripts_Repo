@@ -82,6 +82,12 @@ def info():
     return data
 
 
+def refresh():
+    """Read the version again on the next page (after a pull)."""
+    with _lock:
+        _state["at"] = 0.0
+
+
 def prime():
     """Record the running version at start-up (before anyone pulls)."""
     try:

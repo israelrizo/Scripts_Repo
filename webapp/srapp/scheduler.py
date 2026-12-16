@@ -164,44 +164,60 @@ def _record(s, slot, result):
         s["enabled"] = False
 
 
-def tick():
-    ref = now()
+def _due(s, ref):
+    """The slot of this schedule waiting to be run, or None."""
+    if not s.get("enabled"):
+        return None
+    try:
+        slot = _occurrence_before(s, ref)
+    except ValueError:
+        return None
+    if not slot:
+        return None
+    last = datetime.fromisoformat(s["last_fired"]) if s.get("last_fired") else None
+    if last and last >= slot:
+        return None
+    if s.get("created") and slot.timestamp() < s["created"]:
+        return None  # slot before the schedule existed
+    return slot
+
+
+def _close(sid, slot, result):
+    """Record the result of a slot on the schedule as it is now (it may have been edited or deleted meanwhile)."""
     with _lock:
         items = load()
-        changed = False
         for s in items:
-            if not s.get("enabled"):
-                continue
-            try:
-                slot = _occurrence_before(s, ref)
-            except ValueError:
-                continue
-            if not slot:
-                continue
-            last = datetime.fromisoformat(s["last_fired"]) if s.get("last_fired") else None
-            if last and last >= slot:
-                continue
-            if s.get("created") and slot.timestamp() < s["created"]:
-                continue  # slot before the schedule existed
-            if (ref - slot) > timedelta(minutes=RETRY_MINUTES):
-                _record(s, slot, "skipped: generator busy or app down")
-                changed = True
-                continue
-            try:
-                meta = runner.start_tag_run(
-                    s["project"], s["tag"], s["created_by"], s.get("props", ""), s.get("distributed", False),
-                    jira=s.get("jira", ""), notes=s.get("notes") or f"Ejecución programada ({describe(s)})",
-                    extra_emails=s.get("extra_emails"), source=f"schedule:{s['id']}",
-                    auto_start=True, stop_after=s.get("stop_after", False))
-                _record(s, slot, f"run {meta['id']}")
-                changed = True
-            except projects.ProjectError as exc:
-                if isinstance(exc, runner.BusyError) or "Another test is running" in str(exc):
-                    continue  # project / Master busy: retry on next tick (up to RETRY_MINUTES)
-                _record(s, slot, f"error: {exc}")
-                changed = True
-        if changed:
-            _save(items)
+            if s["id"] == sid:
+                _record(s, slot, result)
+                _save(items)
+
+
+def tick():
+    """Run what is due. Only the scheduler thread calls it. The lock is not held while a test starts: that may fetch
+    the team's scripts for minutes, and the Schedules page needs the lock to save."""
+    changed = False
+    for sid in [s["id"] for s in load()]:
+        ref = now()
+        s = next((x for x in load() if x["id"] == sid), None)   # as it is now
+        slot = _due(s, ref) if s else None
+        if not slot:
+            continue
+        if (ref - slot) > timedelta(minutes=RETRY_MINUTES):
+            _close(sid, slot, "skipped: generator busy or app down")
+            changed = True
+            continue
+        try:
+            meta = runner.start_tag_run(
+                s["project"], s["tag"], s["created_by"], s.get("props", ""), s.get("distributed", False),
+                jira=s.get("jira", ""), notes=s.get("notes") or f"Ejecución programada ({describe(s)})",
+                extra_emails=s.get("extra_emails"), source=f"schedule:{s['id']}",
+                auto_start=True, stop_after=s.get("stop_after", False))
+            _close(sid, slot, f"run {meta['id']}")
+        except projects.ProjectError as exc:
+            if isinstance(exc, runner.BusyError) or "Another test is running" in str(exc):
+                continue  # project / Master busy: retry on next tick (up to RETRY_MINUTES)
+            _close(sid, slot, f"error: {exc}")
+        changed = True
     if changed:
         try:
             from . import team

@@ -12,6 +12,7 @@ from defusedxml.common import DefusedXmlException
 from werkzeug.utils import secure_filename
 
 from .config import Config
+from .repolock import edits_repo
 
 TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$")
 SUBFOLDER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]*(/[A-Za-z0-9][A-Za-z0-9_\-]*)*$")
@@ -198,6 +199,7 @@ def _write_checked(path: Path, content: str, original: str):
         raise ProjectError(f"Edit aborted, syntax check failed: {error}")
 
 
+@edits_repo
 def add_tag(project, tag, script_rel, extra_args="", group=""):
     base = project_dir(project)
     if not TAG_RE.match(tag or ""):
@@ -233,6 +235,7 @@ def add_tag(project, tag, script_rel, extra_args="", group=""):
     _write_checked(path, "\n".join(lines) + "\n", original)
 
 
+@edits_repo
 def remove_tag(project, tag):
     base = project_dir(project)
     path = base / "run_by_tag.sh"
@@ -331,6 +334,7 @@ def _keep(d: Path):
             (x / ".gitkeep").touch()
 
 
+@edits_repo
 def create_folder(project, rel):
     _, rel, d = _test_folder(project, rel, must_exist=False)
     d.mkdir(parents=True)
@@ -349,6 +353,7 @@ def next_clone_name(project, rel):
     raise ProjectError("No free name for the clone")
 
 
+@edits_repo
 def clone_folder(project, rel, new_rel="", with_files=False):
     base, rel, src = _test_folder(project, rel)
     new_rel = (new_rel or "").strip() or next_clone_name(project, rel)
@@ -365,6 +370,7 @@ def clone_folder(project, rel, new_rel="", with_files=False):
     return new_rel
 
 
+@edits_repo
 def rename_folder(project, rel, new_rel):
     """Rename / move a folder under tests/ and point the tags that use its scripts to the new path."""
     base, rel, src = _test_folder(project, rel)
@@ -392,6 +398,7 @@ def rename_folder(project, rel, new_rel):
     return new_rel, moved
 
 
+@edits_repo
 def delete_folder(project, rel):
     """Only empty folders (placeholders aside) can be deleted; JMeter scripts are never deleted this way."""
     base, rel, d = _test_folder(project, rel)
@@ -457,6 +464,7 @@ def inspect_jmx(path: Path, base: Path):
     return warnings
 
 
+@edits_repo
 def save_upload(project, kind, storage, subfolder="", overwrite=False):
     base = project_dir(project)
     filename = secure_filename(storage.filename or "")
@@ -503,6 +511,7 @@ def _trash(base: Path, f: Path):
     shutil.move(str(f), str(dest))
 
 
+@edits_repo
 def remove_file(project, rel):
     base = project_dir(project)
     f = safe_path(project, rel)
@@ -600,6 +609,7 @@ def result_dir(project, run_name):
 TEXT_SUFFIXES = {".md", ".sh", ".yml", ".yaml", ".txt", ""}
 
 
+@edits_repo
 def create_project(slug, app_name, folders):
     slug = (slug or "").strip().lower()
     if not PROJECT_RE.match(slug):

@@ -18,6 +18,7 @@ from . import confluence, i18n, influx, projects, runner, settings, totp, users,
 from . import compare as cmp
 from . import report as rpt
 from .config import Config, load_secret_key
+from .repolock import RepoBusy, edits_repo
 
 app = Flask(__name__)
 app.config.update(
@@ -161,6 +162,7 @@ def _project_or_404(name):
 
 
 @app.errorhandler(projects.ProjectError)
+@app.errorhandler(RepoBusy)
 def _project_error(exc):
     if request.path.startswith("/api/"):
         return jsonify(error=str(exc)), 400
@@ -541,6 +543,7 @@ def delete_tag(name, tag):
 
 @app.post("/p/<name>/upload")
 @login_required("operator")
+@edits_repo   # all the files and their tag, or nothing
 def upload(name):
     _project_or_404(name)
     kind = request.form.get("kind")
