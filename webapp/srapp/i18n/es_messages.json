@@ -1,5 +1,13 @@
 [
 [
+"You and a teammate changed the same thing in: {}. Nothing was changed on this computer. To keep the team's version, undo your change (for a tag: remove it here) and pull again. Detail: {}",
+"Tú y alguien del equipo cambiaron lo mismo en: {}. No se cambió nada en este equipo. Para quedarte con la versión del equipo, deshaz tu cambio (si es un tag: quítalo aquí) y haz Pull de nuevo. Detalle: {}"
+],
+[
+"{} script(s) have quality errors (see the Quality tab). Fix them, or share them as they are.",
+"{} script(s) tienen errores de calidad (ver la pestaña Calidad). Corrígelos, o compártelos como están."
+],
+[
 "Unknown tag '{}'. It is not in the team's repository either: whoever registered it has to share it (project → Tags → Share with the team)",
 "Tag '{}' desconocido. Tampoco está en el repositorio del equipo: quien lo registró tiene que compartirlo (proyecto → Tags → Compartir con el equipo)"
 ],
@@ -22,10 +30,6 @@
 [
 "These tags would not work for the rest of the team, select their files too: {}",
 "Estos tags no le funcionarían al resto del equipo, selecciona también sus archivos: {}"
-],
-[
-"You and a teammate changed the same thing in: {}. Nothing was changed on this computer; agree on one version and commit it.",
-"Tú y alguien del equipo cambiaron lo mismo en: {}. No se cambió nada en este equipo; acuerden una versión y hagan commit."
 ],
 [
 "The team shared a different version of {}. Rename or remove yours (Scripts tab) and pull again. Nothing was changed on this computer.",
@@ -74,10 +78,6 @@
 [
 "Shared with the team ({}): {}.",
 "Compartido con el equipo ({}): {}."
-],
-[
-"Not shared: {} script(s) have quality errors. Review them here and fix them or tick 'Commit anyway'.",
-"No se compartió: {} script(s) tienen errores de calidad. Revísalos aquí y corrígelos o marca 'Hacer commit de todos modos'."
 ],
 [
 "It is only on this computer for now: use 'Share with the team' in the Tags tab so the others can run it.",

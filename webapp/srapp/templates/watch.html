@@ -40,5 +40,5 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
 <script src="{{ url_for('static', filename='live.js') }}"></script>
-<script nonce="{{ csp_nonce() }}">SR.followRemote({{ run.id|tojson }});</script>
+<script nonce="{{ csp_nonce() }}">SR.followRemote({{ run.id|tojson }}, {{ live|tojson }});</script>
 {% endblock %}

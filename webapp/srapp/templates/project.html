@@ -41,7 +41,9 @@
   {% if unshared %}
   <form method="post" action="{{ url_for('share_tags', name=name) }}" class="flash warn">{{ csrf() }}
     <b>Only on this computer:</b> {% for t in unshared %}<code>{{ t }}</code> {% endfor %}— the rest of the team cannot run them until you share them.
-    {% if can('operator') %}<button class="btn sm primary" title="Commit and push these tags with their scripts and data files">⇪ Share with the team</button>{% endif %}
+    {% if request.args.get('share') == 'anyway' %}<input type="hidden" name="accept_quality" value="1">{% endif %}
+    {% if can('operator') and request.args.get('share') == 'anyway' %}<button class="btn sm danger">⇪ Share anyway, with quality errors</button>
+    {% elif can('operator') %}<button class="btn sm primary" title="Commit and push these tags with their scripts and data files">⇪ Share with the team</button>{% endif %}
   </form>
   {% endif %}
   {% if team_ahead %}<div class="flash warn">The team has newer scripts or tags of this project ({{ team_ahead }} commit(s)). <a href="{{ url_for('git_page') }}">Git → Pull</a></div>{% endif %}

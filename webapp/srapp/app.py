@@ -511,10 +511,9 @@ def share_tags(name):
     base = projects.project_dir(name)
     bad = [p for p in paths if p.endswith(".jmx") and quality.review_file(
         Config.REPO_ROOT / p, base, quality._tagged(base))["counts"]["error"]]
-    if bad:
-        flash(f"Not shared: {len(bad)} script(s) have quality errors. Review them here and fix them or tick 'Commit anyway'.",
-              "warn")
-        return redirect(url_for("git_page"))
+    if bad and not request.form.get("accept_quality"):
+        flash(f"{len(bad)} script(s) have quality errors (see the Quality tab). Fix them, or share them as they are.", "warn")
+        return redirect(url_for("project", name=name, tab="tags", share="anyway"))
     try:
         if gitops._git("status", "--porcelain=v1", "--", f"{name}/run_by_tag.sh").strip():
             paths.append(f"{name}/run_by_tag.sh")

@@ -164,7 +164,8 @@ def _pull():
         restore()
         if files:
             raise GitError(f"You and a teammate changed the same thing in: {', '.join(files[:5])}. Nothing was changed "
-                           "on this computer; agree on one version and commit it.")
+                           "on this computer. To keep the team's version, undo your change (for a tag: remove it here) and "
+                           f"pull again. Detail: {' '.join(str(exc).split())[-250:]}")
         raise GitError(f"Pull failed, nothing was changed on this computer: {exc}")
     return (f"Updated: {behind} commit(s) from the team" + (f", {ahead} of yours on top" if ahead else "")
             + (", your uncommitted changes kept" if edits else "") + ".")

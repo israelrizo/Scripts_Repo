@@ -147,7 +147,8 @@ def watch_log(run_id):
         status = "running"
     else:
         status = "finished" if d["rc"] in (None, "0") else "failed"
-    return jsonify(text=d["text"], offset=d["offset"], status=status, alive=d["alive"])
+    return jsonify(text=d["text"], offset=d["offset"], status=status, alive=d["alive"],
+                   more=d["offset"] < d["size"])
 
 
 @app.get("/watch/<run_id>/newrelic")

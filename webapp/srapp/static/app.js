@@ -125,7 +125,7 @@ window.SR = window.SR || {};
   };
 
   // Read-only console of a test launched by another engineer (the log is read from the Master through SSM)
-  SR.followRemote = (runId) => {
+  SR.followRemote = (runId, live = true) => {   // live = false: a finished test, read its log once
     const el = document.getElementById('console');
     if (!el) return;
     let offset = 0, done = false, fails = 0;
@@ -147,16 +147,18 @@ window.SR = window.SR || {};
           if (near) el.scrollTop = el.scrollHeight;
         }
         offset = d.offset;
-        if (statusEl && d.status) { statusEl.textContent = SR.t(d.status); statusEl.className = 'badge ' + d.status; }
-        if (!['running', 'starting', 'stopping'].includes(d.status)) { done = true; SR.liveStop && SR.liveStop(); }
+        if (live && statusEl && d.status) {   // a finished test keeps the status of its record
+          statusEl.textContent = SR.t(d.status); statusEl.className = 'badge ' + d.status; }
+        if (!['running', 'starting', 'stopping'].includes(d.status) && !d.more) { done = true; SR.liveStop && SR.liveStop(); }
       } catch (e) {
-        if (++fails === 3) {
+        if (!live) done = true;   // Master off or session expired: a finished test is not worth retrying
+        if (++fails === (live ? 3 : 1)) {
           const span = document.createElement('span'); span.className = 'hl-meta';
-          span.textContent = '### ' + SR.t('Cannot read the Master right now: {0}. Retrying…', e.message) + '\n';
+          span.textContent = '### ' + SR.t(live ? 'Cannot read the Master right now: {0}. Retrying…' : 'The console stays on the Master and it cannot be read now: {0}', e.message) + '\n';
           el.appendChild(span);
         }
       }
-      if (!done) setTimeout(tick, 4000);
+      if (!done) setTimeout(tick, fails >= 3 ? 30000 : (live ? 4000 : 300));   // each read is an SSM call
     };
     tick();
   };

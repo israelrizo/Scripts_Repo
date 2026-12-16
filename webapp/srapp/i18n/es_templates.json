@@ -950,5 +950,6 @@
 "not shared": "sin compartir",
 "Registered on this computer and not shared with the team yet": "Registrado en este equipo y aún sin compartir con el equipo",
 "commit(s) of this computer were not pushed: the team does not have them yet.": "commit(s) de este equipo no se han subido: el equipo aún no los tiene.",
-"⇪ Push now": "⇪ Subir ahora"
+"⇪ Push now": "⇪ Subir ahora",
+"⇪ Share anyway, with quality errors": "⇪ Compartir de todos modos, con errores de calidad"
 }
