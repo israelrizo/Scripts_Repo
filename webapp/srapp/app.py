@@ -783,6 +783,19 @@ def run_log(run_id):
                    started=meta.get("started"), ended=meta.get("ended"), guard=meta.get("guard_state"))
 
 
+@app.get("/api/runs/<run_id>/health")
+@login_required()
+def run_health(run_id):
+    """Last reading of each generator of a run of this computer, and what has lasted two readings."""
+    from . import health
+    if not runner.get(run_id):
+        return jsonify(error="not found"), 404
+    data = health.readings(run_id)
+    return jsonify(every=health.EVERY, nodes=[dict(rows[-1], role=role, lasting=list(health.lasting(rows).values()),
+                                                   cpu_max=max(r.get("cpu", 0) for r in rows))
+                                              for role, rows in data.items() if rows])
+
+
 @app.post("/runs/<run_id>/stop")
 @login_required("operator")
 def stop_run(run_id):

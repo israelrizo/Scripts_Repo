@@ -278,6 +278,14 @@ dialog.quick input[type=search] { font-size: 1rem; padding: .6875rem .75rem; }
 @container page (min-width: 36rem) { .grid.kpis:has(> :nth-child(7):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @container page (min-width: 64rem) { .grid.kpis:has(> :nth-child(7):last-child) { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 
+/* load generators of a run */
+.gens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.gen { border: 1px solid var(--border); border-radius: var(--radius-s); padding: .75rem; }
+.gen-head, .gen-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.gen-row { font-size: .8125rem; margin-top: .5rem; }
+.gen .margin { margin: .25rem 0 0; } .gen .margin.over i { background: var(--err); }
+#gen-alert:empty { display: none; } #gen-alert { margin-bottom: .75rem; }
+
 /* integrations index (Settings) */
 .integrations { display: grid; grid-template-columns: repeat(auto-fill, minmax(14.375rem, 1fr)); gap: .5rem; }
 .integrations a { display: flex; justify-content: space-between; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text); }

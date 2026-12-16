@@ -7,6 +7,9 @@ window.SR = window.SR || {};
   SR.i18n = (() => { try { return JSON.parse(document.getElementById('i18n').textContent); } catch (e) { return {}; } })();
   SR.t = (s, ...args) => (SR.i18n[s] || s).replace(/\{(\d+)\}/g, (m, i) => (args[i] ?? m));
 
+  // a message of the server with a number in it: "CPU at 93 %" is looked up as "CPU at {0} %"
+  SR.tr = (s) => { const n = []; const key = String(s).replace(/\d+(?:\.\d+)?/g, (m) => `{${n.push(m) - 1}}`); return SR.i18n[key] ? SR.t(key, ...n) : s; };
+
   SR.getJSON = async (url) => {
     const r = await fetch(url, { headers: { 'X-CSRF-Token': csrf() }, credentials: 'same-origin' });
     const body = await r.json().catch(() => ({}));
@@ -556,3 +559,40 @@ document.addEventListener('click', async (ev) => {
   catch (e) { window.prompt(window.SR.t('Copy this link:'), b.dataset.copy); return; }
   setTimeout(() => { b.replaceChildren(...label); delete b.dataset.copied; }, 1800);
 });
+
+/* Health of the load generators of a run (_health.html) */
+(function (SR) {
+  const box = document.getElementById('gen-health');
+  if (!box) return;
+  const list = document.getElementById('gen-nodes'), alertBox = document.getElementById('gen-alert');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  // name, label, share of the bar that is used, problem key
+  const ROWS = [['cpu', 'CPU', (v) => v], ['mem', 'Memory used', (v) => 100 - v], ['heap', 'Java heap', (v) => v], ['ports', 'Ports in use', (v) => v], ['disk', 'Disk used', (v) => 100 - v]];
+  const draw = (d) => {
+    box.hidden = !d.nodes.length && box.dataset.live !== '1';
+    if (!d.nodes.length) return;
+    const bad = d.nodes.filter((n) => n.lasting.length);
+    alertBox.className = bad.length ? 'flash error' : '';
+    alertBox.textContent = bad.map((n) => `${n.role}: ${n.lasting.map((t) => SR.tr(t)).join(' · ')}`).join(' — ');
+    list.replaceChildren(...d.nodes.map((n) => {
+      const card = el('div', 'gen'), head = el('div', 'gen-head');
+      const st = n.lasting.length ? ['failed', 'saturated'] : Object.keys(n.problems).length ? ['stopped', 'busy'] : ['up', 'healthy'];
+      head.append(el('b', '', n.role), el('span', 'badge ' + st[0], SR.t(st[1])));
+      card.append(head);
+      ROWS.forEach(([k, label, used]) => {
+        if (n[k] === undefined) return;
+        const v = Math.max(0, Math.min(100, Math.round(used(n[k])))), row = el('div', 'gen-row'), bar = el('div', 'margin'), i = el('i');
+        i.style.width = v + '%'; if (n.problems[k]) bar.classList.add('over');
+        bar.append(i); row.append(el('span', '', SR.t(label)), el('span', '', v + ' %')); card.append(row, bar);
+      });
+      card.append(el('div', 'hint', `${SR.t('Network')}: ↓ ${n.rx ?? '—'} · ↑ ${n.tx ?? '—'} Mbit/s${n.steal >= 1 ? ` · ${SR.t('CPU withheld')} ${n.steal} %` : ''}${n.cpu_max !== undefined ? ` · ${SR.t('peak CPU')} ${n.cpu_max} %` : ''}`));
+      return card;
+    }));
+  };
+  const load = async () => {
+    try { draw(await SR.getJSON(box.dataset.url)); } catch (e) { /* no AWS session: next round */ }
+    const st = document.getElementById('run-status');
+    if (box.dataset.live === '1' && (!st || /running|starting|stopping/.test(st.className))) setTimeout(load, 15000);
+  };
+  load();
+})(window.SR);

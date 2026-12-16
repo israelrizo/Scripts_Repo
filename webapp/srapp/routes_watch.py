@@ -135,6 +135,22 @@ def team_live():
                                      if RUN_ID.match(a["run"])])
 
 
+@app.get("/api/watch/<run_id>/health")
+@login_required()
+def watch_health(run_id):
+    """The generators right now, for whoever watches a teammate's test (read again at most every 20 s)."""
+    from . import health
+    _valid(run_id)
+    try:
+        ids = aws.node_ids(request.args.get("slaves") == "1")
+        up = {i["id"] for i in aws.instances() if i["state"] == "running" and i["ssm"]}
+        got = health.sample([i for i in ids if i in up], max_age=20)
+    except aws.AwsError as exc:
+        return jsonify(error=str(exc)), 502
+    return jsonify(every=health.EVERY, nodes=[dict(r, lasting=list(r["problems"].values())) for r in got.values()
+                                              if "error" not in r])
+
+
 @app.get("/api/watch/<run_id>/log")
 @login_required()
 def watch_log(run_id):

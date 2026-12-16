@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import aws, gitops, projects, push_sync, runner, settings
+from . import aws, gitops, health, projects, push_sync, runner, settings
 from .config import Config
 
 q = shlex.quote
@@ -113,6 +113,7 @@ def pipeline(run_id):
         if _cancelled(run_id):
             raise Abort("cancelled before launch")
 
+        health.check_before(ids, L)
         pid = _launch(run_id, meta, master, ips, L)
         meta = runner.update(run_id, status="running", started=time.time(), remote_pid=pid, remote_offset=0,
                              remote_hosts=ips, stage="running")
@@ -307,6 +308,9 @@ def monitor(run_id):
     Never dies silently: an unexpected error is logged and retried, otherwise the run would stay 'running'
     (or 'stopping') forever on this computer and in the team history."""
     errors, last_err = 0, ""
+    meta = runner.get(run_id) or {}
+    threading.Thread(target=health.follow, daemon=True, name=f"health-{run_id}", args=(
+        run_id, aws.node_ids(meta.get("distributed"), meta.get("slave_ids")), lambda m: _log(run_id, m))).start()
     while True:
         try:
             _monitor(run_id)
@@ -447,7 +451,7 @@ def finish(run_id, rc):
         m = runner.RESULT_RE.search(line)
         if m:
             result_dir = Path(m.group(1)).name
-    updates = {"returncode": rc}
+    updates = {"returncode": rc, "health": health.summary(run_id)}
     g = meta.get("guard_state") or {}
     if g.get("state") == "stopped":   # JMeter ended in order (exit 0), but not because the test was complete
         status = "stopped"

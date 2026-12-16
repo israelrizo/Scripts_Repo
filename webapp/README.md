@@ -89,6 +89,12 @@ test, reads the `.jtl` as JMeter writes it and, when the p95 or the errors of th
 chosen time, asks JMeter for an orderly shutdown: the report is generated and the run ends as *stopped* with the reason.
 It needs `python3` on the Master. The run dialog can turn it off for one run (stress tests).
 
+## Health of the generators
+
+While a test runs, `srapp/health.py` reads CPU, memory, ports, disk, network and (with a JDK) the Java heap of the Master
+and the Slaves in use every 30 s through SSM. The run page and the page to watch a teammate's test show them; a problem in
+two readings in a row is written in the console. The limits are rules of thumb (CPU 80 %, see `LIMITS`).
+
 ## Layout
 
 ```text

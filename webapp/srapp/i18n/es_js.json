@@ -45,5 +45,21 @@
 "now": "ahora",
 "It is not being watched: {0}": "No se está vigilando: {0}",
 "Over the limit: JMeter is finishing and writing the report.": "Rebasó el límite: JMeter está terminando y generando el reporte.",
-"Over the limit for {0} s": "Sobre el límite desde hace {0} s"
+"Over the limit for {0} s": "Sobre el límite desde hace {0} s",
+"CPU at {0} %": "CPU al {0} %",
+"the hypervisor withholds {0} % of the CPU (burst credits used up?)": "AWS le retiene {0} % del CPU (¿se acabaron los créditos?)",
+"only {0} % of the memory available": "solo {0} % de memoria disponible",
+"{0} % of the outgoing ports in use": "{0} % de los puertos de salida en uso",
+"Java heap of JMeter at {0} %": "memoria Java de JMeter al {0} %",
+"only {0} % of the disk free": "solo {0} % de disco libre",
+"Memory used": "Memoria usada",
+"Java heap": "Memoria Java",
+"Ports in use": "Puertos en uso",
+"Disk used": "Disco usado",
+"saturated": "saturado",
+"busy": "ocupado",
+"healthy": "bien",
+"Network": "Red",
+"CPU withheld": "CPU retenido",
+"peak CPU": "CPU máximo"
 }
