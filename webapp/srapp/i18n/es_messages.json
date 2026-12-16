@@ -1,5 +1,17 @@
 [
 [
+"Your reservation of the Master was freed or is not valid",
+"Tu reserva del Master fue liberada o no es válida"
+],
+[
+"{} freed your reservation",
+"{} liberó tu reserva"
+],
+[
+"Your reservation is not valid: {} reserved first",
+"Tu reserva no es válida: {} reservó primero"
+],
+[
 "{} reserved the Master ({}): {}. Wait, agree with them, or free it in Servers → Reservations",
 "{} reservó el Master ({}): {}. Espera, ponte de acuerdo, o libérala en Servidores → Reservas"
 ],

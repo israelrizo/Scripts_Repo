@@ -142,7 +142,18 @@ def refresh(max_age=0):
             mine.pop("dirty")
             team._store("my_reservations.json", mine)
             _pull()      # somebody may have published at the same moment
+        _tell_owner()
         return True
+
+
+def _tell_owner():
+    """A notification (once) when a reservation of this computer stopped being valid and its owner did not do it."""
+    from . import notifications
+    ids = {i["id"] for i in _mine()["items"]}
+    for i in everything():
+        if i["id"] in ids and i["to"] > time.time() and i["state"] in ("released", "lost"):
+            what = f"{i['other']} freed your reservation" if i["state"] == "released" else f"Your reservation is not valid: {i['other']} reserved first"
+            notifications.add("reservation", f"reservation:{i['id']}:{i['state']}", what, when(i), "/servers#reservations", "warn")
 
 
 def refresh_quietly(max_age=0):
@@ -162,8 +173,11 @@ _tried = {"at": 0}
 
 
 def tick():
-    """Called by the scheduler thread: send what was reserved with the servers off as soon as they are on."""
-    if settings.aws_mode() and waiting() and time.time() - _tried["at"] > 120:
+    """Called by the scheduler thread: send what was reserved with the servers off as soon as they are on, and see from
+    time to time whether a reservation made here is still valid."""
+    now = time.time()
+    every = 120 if waiting() else 600 if any(i["to"] > now for i in _mine()["items"]) else 0
+    if every and settings.aws_mode() and now - _tried["at"] > every:
         _tried["at"] = time.time()
         refresh_quietly()
 
