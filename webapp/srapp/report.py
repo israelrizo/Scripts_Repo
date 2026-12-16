@@ -103,6 +103,7 @@ def load_defaults(project):
 
 
 STOP_KEYS = ("stop_on", "stop_p95", "stop_err", "stop_sustain", "stop_grace")
+KEPT_KEYS = STOP_KEYS + ("reg_pct",)      # in the criteria, but not in the report form
 
 
 def stop_rule(project):
@@ -138,7 +139,7 @@ def p95_limit(project):
 def save_defaults(project, fields):
     data = {k: fields.get(k, "") for k in DEFAULT_KEYS}
     cur = load_defaults(project)   # the report form and older versions do not know the automatic stop: keep it
-    data.update({k: fields[k] if k in fields else cur.get(k, "") for k in STOP_KEYS})
+    data.update({k: fields[k] if k in fields else cur.get(k, "") for k in KEPT_KEYS})
     _defaults_path(project).write_text(json.dumps(data, indent=2, ensure_ascii=False))
 
 

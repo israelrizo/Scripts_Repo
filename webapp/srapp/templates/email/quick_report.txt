@@ -9,6 +9,7 @@ Inicio   : {{ s.started }}{% if event == 'end' %}   Fin: {{ s.ended }}   Duraci√
 {% endif %}{% if event == 'end' and s.totals %}
 Peticiones {{ s.totals.samples }} | Error {{ s.totals.error_pct }} % | Prom {{ '%.0f'|format(s.totals.avg or 0) }} ms | p95 {{ '%.0f'|format(s.totals.p95 or 0) }} ms | TPS {{ s.totals.tps }}
 {% for name, expected, actual, passed in s.checks %}- {{ 'OK ' if passed else 'NOK' }} {{ name }}: {{ actual }} ({{ expected }})
+{% endfor %}{% for r in s.regression or [] %}Peor que antes: {{ r }}
 {% endfor %}{% endif %}
 {% if event == 'start' and s.watch_url %}Monitor en vivo (√°brelo en tu Control Center): {{ s.watch_url }}
 {% endif %}{% if s.report_url %}Reporte : {{ s.report_url }}

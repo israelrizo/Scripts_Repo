@@ -91,21 +91,26 @@ def _rest(body, kind):
 
 
 def planned(project, script, props, extra_args=""):
-    """The load a run really asks for: {groups: [[kind, users, ramp, duration, rest]], users, seconds}. A number is None
+    """The load a run really asks for: {groups: [[kind, users, ramp, duration, rest]], users, seconds, other: fingerprint
+    of the properties that are not load (their values may be private), script: fingerprint of the file}. A number is None
     when the script does not let the app know it; `users` and `seconds` are then None too. Users are those of one
     generator."""
     given = dict(re.findall(r"-[JG]([\w.\-]+)=(\S+)", f"{extra_args or ''} {' '.join(props or [])}"))
-    rows, seconds = [], []
-    for g in read(projects.project_dir(project) / script)["groups"]:
+    path = projects.project_dir(project) / script
+    rows, seconds, used = [], [], set()
+    for g in read(path)["groups"]:
         n = {}
         for what in NAMES:
             src = g.get(what) or {}
+            used.add(src.get("prop"))
             v = str(given.get(src["prop"], src["value"]) if "prop" in src else src.get("value", "")).strip()
             n[what] = int(v) if v.isdigit() else None
         rows.append([g["kind"], n["users"], n["ramp"], n["duration"], g["rest"]])
         seconds.append(_seconds(g, n))
     known = [r[1] for r in rows]
-    return {"groups": rows, "users": sum(known) if known and None not in known else None,
+    other = sorted((k, v) for k, v in given.items() if k not in used)
+    return {"groups": rows, "other": hashlib.sha1(repr(other).encode()).hexdigest()[:12] if other else "",
+            "script": hashlib.sha1(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12], "users": sum(known) if known and None not in known else None,
             "seconds": max(seconds) if seconds and None not in seconds else None}
 
 

@@ -475,6 +475,7 @@ def finish(run_id, rc):
                     L(f"CHECK THE MEASUREMENT: {a['text']}")
     except Exception as exc:  # noqa: BLE001 - informative: the result is what it is
         L(f"the measurement could not be reviewed: {type(exc).__name__}: {exc}")
+    meta = runner.compare_with_before(meta, L, lambda rd: collect(meta["project"], rd, L, include_jtl=False))
     L(f"run {status} (exit {rc})")
     runner._fire("end", meta)
     if meta.get("stop_after"):

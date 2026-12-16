@@ -4,7 +4,7 @@ import time
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from . import (atlassian, connectivity, gitops, google, influx, notify, projects, runner, scheduler, settings,
+from . import (atlassian, connectivity, gitops, google, influx, notify, projects, regress, runner, scheduler, settings,
                shiftleft, team, users)
 from .app import _project_or_404, app, can, login_required
 from . import report as rpt
@@ -20,6 +20,7 @@ def _with_ctx(fn):
     return wrapper
 
 
+app.jinja_env.globals.update(regression_line=regress.line, report_here=team._local_result)
 runner.HOOKS["start"].append(_with_ctx(notify.on_start))
 runner.HOOKS["end"].append(_with_ctx(notify.on_end))
 runner.HOOKS["start"].append(_with_ctx(team.on_start))
@@ -113,7 +114,7 @@ def project_criteria(name):
             if v:
                 float(v)
         for key, low, high in (("stop_p95", 1, 3600000), ("stop_err", 0, 100), ("stop_sustain", 30, 900),
-                               ("stop_grace", 0, 3600)):
+                               ("stop_grace", 0, 3600), ("reg_pct", 0, 500)):
             v = (f.get(key) or "").strip()
             if v and not low <= float(v) <= high:
                 raise ValueError
@@ -127,7 +128,7 @@ def project_criteria(name):
             flash("The automatic stop needs a limit: write one, or an acceptance criterion.", "warn")
         flash(f"Acceptance criteria {status}.", "ok" if "shared with" in status else "warn")
     except ValueError:
-        flash("Criteria must be numbers (empty = not evaluated). Automatic stop: 30 to 900 s over the limit, 0 to 3600 s of warm-up.", "error")
+        flash("Criteria must be numbers (empty = not evaluated). Automatic stop: 30 to 900 s over the limit, 0 to 3600 s of warm-up. Worse than before: 0 to 500 %.", "error")
     return redirect(url_for("project", name=name, tab="settings", _anchor="criteria"))
 
 

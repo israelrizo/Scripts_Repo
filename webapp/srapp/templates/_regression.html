@@ -1,0 +1,16 @@
+{# Comparison of a finished run with the earlier ones. Needs: reg, compare_url ("" when the reports are not here) #}
+{% if reg.ref %}
+<details class="panel measure" {{ 'open' if reg.worse }}>
+  <summary><b>{% if reg.worse %}Worse than before{% elif reg.better %}Better than before{% else %}Same as before{% endif %}</b>
+    {% if reg.worse %}<span class="chip">{{ reg.worse|length }}</span>{% endif %}
+    <span class="muted">{% if reg.ref == 'baseline' %}against the baseline{% else %}against the median of the last tests with the same load{% endif %}</span></summary>
+  <ul class="q-list">
+    {% for r in reg.worse[:12] %}<li class="sev-{{ 'warn' if reg.judged else 'info' }}">{{ tr(regression_line(r)) }}</li>{% endfor %}
+    {% if reg.worse|length > 12 %}<li class="sev-info">{{ tr((reg.worse|length - 12) ~ ' more') }}</li>{% endif %}
+    {% for r in reg.better[:5] %}<li class="sev-ok">{{ tr(regression_line(r)) }}</li>{% endfor %}
+    {% for n in reg.notes %}<li class="sev-info">{{ tr(n) }}</li>{% endfor %}
+  </ul>
+  <p class="hint">{{ tr('A difference counts when it is over ' ~ '{:g}'.format(reg.pct) ~ ' % and not just noise. It does not change the verdict.') }}
+    {% if compare_url %}<a href="{{ compare_url }}">Compare in detail</a>{% endif %}<br><span class="mono">{{ reg.against|join(' · ') }}</span></p>
+</details>
+{% else %}{% for n in reg.notes %}<p class="status-strip"><span class="badge">Comparison</span> <span class="muted">{{ tr(n) }}</span></p>{% endfor %}{% endif %}

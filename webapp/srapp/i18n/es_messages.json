@@ -1,5 +1,85 @@
 [
 [
+"The test before this one also came out worse and is not used to compare. If this is the new normal, make it the baseline (Reports → ☆ Base).",
+"La prueba anterior también salió peor y no se usa para comparar. Si este es el nuevo nivel normal, hazla línea base (Reportes → ☆ Base)."
+],
+[
+"The whole test: p95 {} ms, before {} ms (+{} %)",
+"Toda la prueba: p95 {} ms, antes {} ms (+{} %)"
+],
+[
+"The whole test: p95 {} ms, before {} ms (-{} %)",
+"Toda la prueba: p95 {} ms, antes {} ms (-{} %)"
+],
+[
+"The whole test: {} % of errors, before {} %",
+"Toda la prueba: {} % de errores, antes {} %"
+],
+[
+"The whole test: {} requests per second, before {}",
+"Toda la prueba: {} peticiones por segundo, antes {}"
+],
+[
+"{}: p95 {} ms, before {} ms (+{} %)",
+"{}: p95 {} ms, antes {} ms (+{} %)"
+],
+[
+"{}: p95 {} ms, before {} ms (-{} %)",
+"{}: p95 {} ms, antes {} ms (-{} %)"
+],
+[
+"{}: p95 {} ms, before {} ms",
+"{}: p95 {} ms, antes {} ms"
+],
+[
+"{}: {} % of errors, before {} %",
+"{}: {} % de errores, antes {} %"
+],
+[
+"{} more",
+"{} más"
+],
+[
+"Not compared: its own measurement is doubtful.",
+"No se comparó: su propia medición es dudosa."
+],
+[
+"The baseline had another load, so it is not compared with it.",
+"La línea base tenía otra carga, así que no se compara con ella."
+],
+[
+"The report of the baseline is not on this computer: bring it in Reports → Fetch from Master.",
+"El reporte de la línea base no está en este equipo: tráelo en Reportes → Traer del Master."
+],
+[
+"Nothing to compare with yet: it needs a baseline (Reports → ☆ Base) or {} earlier tests with the same load, and there are {}.",
+"Todavía no hay con qué comparar: hace falta una línea base (Reportes → ☆ Base) o {} pruebas anteriores con la misma carga, y hay {}."
+],
+[
+"Nothing to compare with: the load of this test is not known.",
+"No hay con qué comparar: no se conoce la carga de esta prueba."
+],
+[
+"The load of the baseline is not known (it is from before this version): check that both tests asked for the same before trusting the comparison.",
+"No se conoce la carga de la línea base (es anterior a esta versión): confirma que las dos pruebas pidieron lo mismo antes de confiar en la comparación."
+],
+[
+"No longer in the test: {}",
+"Ya no están en la prueba: {}"
+],
+[
+"The script changed between these tests.",
+"El script cambió entre estas pruebas."
+],
+[
+"A difference counts when it is over {} % and not just noise. It does not change the verdict.",
+"Una diferencia cuenta cuando pasa de {} % y no es solo ruido. No cambia el veredicto."
+],
+[
+"Criteria must be numbers (empty = not evaluated). Automatic stop: 30 to 900 s over the limit, 0 to 3600 s of warm-up. Worse than before: 0 to 500 %.",
+"Los criterios deben ser números (vacío = no se evalúa). Parada automática: de 30 a 900 s sobre el límite y de 0 a 3600 s de arranque. Peor que antes: de 0 a 500 %."
+],
+[
 "Your reservation of the Master was freed or is not valid",
 "Tu reserva del Master fue liberada o no es válida"
 ],

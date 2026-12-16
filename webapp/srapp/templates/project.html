@@ -432,6 +432,10 @@
     <div class="field"><label for="c-p95">95th percentile ≤ (ms)</label><input id="c-p95" type="number" step="any" min="0" name="crit_p95" value="{{ crit.crit_p95 }}"></div>
     <div class="field"><label for="c-err">Error rate ≤ (%)</label><input id="c-err" type="number" step="any" min="0" name="crit_err" value="{{ crit.crit_err }}"></div>
   </div>
+  <div class="row">
+    <div class="field" style="max-width:20rem"><label for="c-reg">Worse than before, over (%)</label><input id="c-reg" type="number" step="any" min="0" max="500" name="reg_pct" value="{{ crit.reg_pct }}" placeholder="15">
+      <p class="hint">When a test ends, each transaction is compared with the baseline or with the last tests of the same load. 0 = do not compare.</p></div>
+  </div>
   {% if aws_mode %}
   <fieldset class="field box" id="auto-stop"><legend>Automatic stop</legend><input type="hidden" name="stop_asked" value="1">
     <label class="check"><input type="checkbox" name="stop_on" value="1" {{ 'checked' if crit.stop_on }}> Stop a test by itself when it goes over the limit for a while</label>

@@ -1033,5 +1033,15 @@
 "reserved": "reservado",
 "Free": "Liberar",
 "Nobody has reserved the Master.": "Nadie ha reservado el Master.",
-"Another engineer needs the same project, the Slaves or the Master at that time": "Otro ingeniero necesita el mismo proyecto, los Slaves o el Master a esa hora"
+"Another engineer needs the same project, the Slaves or the Master at that time": "Otro ingeniero necesita el mismo proyecto, los Slaves o el Master a esa hora",
+"Worse than before": "Peor que antes",
+"Better than before": "Mejor que antes",
+"Same as before": "Igual que antes",
+"against the baseline": "contra la línea base",
+"against the median of the last tests with the same load": "contra la mediana de las últimas pruebas con la misma carga",
+"Compare in detail": "Comparar en detalle",
+"Comparison": "Comparación",
+"worse than before": "peor que antes",
+"Worse than before, over (%)": "Peor que antes, a partir de (%)",
+"When a test ends, each transaction is compared with the baseline or with the last tests of the same load. 0 = do not compare.": "Al terminar una prueba, cada transacción se compara con la línea base o con las últimas pruebas de la misma carga. 0 = no comparar."
 }
