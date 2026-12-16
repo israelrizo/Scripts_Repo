@@ -77,6 +77,7 @@ def pipeline(run_id):
             L(f"WARNING: the servers shut down automatically at {c['auto_off']} (in {left:.0f} min)")
 
         _precheck(meta)
+        _check_reservations(meta, L)
         newer = gitops.project_behind(meta["project"])
         if newer:
             L(f"WARNING: the team has {newer} newer commit(s) of {meta['project']} that are not on this computer: this "
@@ -484,6 +485,10 @@ def finish(run_id, rc):
                 L("servers left running: other tests are still running on the Master ("
                   + ", ".join(f"{a['user']} {a['tag']}" for a in others) + ")")
                 return
+            reserved = _reserved_soon()
+            if reserved:
+                L(f"servers left running: {reserved}")
+                return
             ids = aws.node_ids(True)
             L(f"stopping {len(ids)} server(s) as requested")
             aws.stop(ids)
@@ -670,6 +675,27 @@ def _precheck(meta):
         raise Abort(f"The Master already runs {len(act)} tests (maximum {max_runs} at the same time).")
 
 
+def _check_reservations(meta, L):
+    """The Master is on by now, so this is the list that counts. Without an answer the test goes on, and says so."""
+    from . import reservations
+    problem = reservations.refresh_quietly()
+    if problem:
+        L(f"WARNING the reservations of the Master could not be read ({problem}): using the last ones known here")
+    look = reservations.outlook(meta.get("distributed"), (meta.get("load") or {}).get("seconds"))
+    if look and look["level"] == "error":
+        raise Abort(look["text"])
+    if look:
+        L(f"WARNING {look['text']}")
+
+
+def _reserved_soon():
+    """Why the servers should stay on for somebody else ("" when nobody reserved them for now or the next minutes)."""
+    from . import reservations
+    reservations.refresh_quietly()
+    i = reservations.blocking(True, any_scope=True, margin=reservations.SOON)
+    return f"{i['by']} reserved {reservations.NAMES[i['scope']]} ({reservations.when(i)})" if i else ""
+
+
 def remote_results(project, limit=40):
     """Result folders on the Master for a project: [{name, mb, local}]."""
     pdir = projects.project_dir(project)
@@ -730,6 +756,9 @@ def op_stop(log, force=False, ids=None):
         if active:
             raise Abort("Tests are running on the Master: " + ", ".join(f"{a['user']} {a['tag']}" for a in active)
                         + ". Stop them first (or use Force stop).")
+        reserved = _reserved_soon()
+        if reserved:
+            raise Abort(f"{reserved}. Agree with them first, free the reservation, or use Force stop.")
     running = [i for i in ids if inst[i]["state"] in ("running", "pending")]
     if not running:
         log("all servers are already stopped")

@@ -286,6 +286,13 @@ def schedules():
     plist = projects.list_projects()
     tags = {p["name"]: [t["tag"] for t in projects.parse_tags(p["name"]) if t["exists"]] for p in plist}
     conflicts = team.schedule_conflicts(items) if settings.aws_mode() else {}
+    if settings.aws_mode():
+        from . import reservations
+        for s in items:     # a reservation really stops it: more important than two schedules close to each other
+            nr = scheduler.next_run(s)
+            held = reservations.conflict(s.get("distributed"), nr.timestamp()) if nr else ""
+            if held:
+                conflicts[s["id"]] = f"It will not start: {held}"
     return render_template("schedules.html", items=items, tags=tags, days=scheduler.DAYS,
                            team_items=team.team_schedules() if settings.aws_mode() else [], conflicts=conflicts,
                            sched_cfg=settings.get()["scheduler"], running_ids=_running_ids(),

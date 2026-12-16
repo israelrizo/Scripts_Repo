@@ -246,9 +246,13 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
         raise projects.ProjectError(f"Invalid Jira ticket '{jira}' (expected e.g. PERF-123)")
     notes = (notes or "").strip()[:500]
     from . import settings
+    try:   # what it really asks for: the app uses it to know when it ends and which tests can be compared
+        load = loadplan.planned(project, t["script"], props, t.get("extra_args", ""))
+    except (OSError, ValueError, KeyError, projects.ProjectError):
+        load = None
     if settings.aws_mode():
         return _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                             auto_start, stop_after, slaves, auto_stop, unread)
+                             auto_start, stop_after, slaves, auto_stop, unread, load)
     if os.name == "nt":
         raise projects.ProjectError("Local mode runs JMeter on this machine and needs Linux/macOS. "
                                     "Enable Settings → AWS to run on the load generators.")
@@ -266,15 +270,15 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
                 "script": t["script"], "user": user, "props": props,
                 "remote_hosts": Config.REMOTE_HOSTS if distributed else [], "status": "starting",
                 "created": time.time(), "jira": jira, "notes": notes, "extra_emails": list(extra_emails or []),
-                "notify": bool(notify), "source": source}
+                "notify": bool(notify), "source": source, "load": load}
         _save(meta)
         return _spawn(meta, ["bash", "run_by_tag.sh", tag], base, env)
 
 
 def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                  auto_start, stop_after, slaves=None, auto_stop=None, unread=()):
+                  auto_start, stop_after, slaves=None, auto_stop=None, unread=(), load=None):
     """AWS mode: validate locally, then hand over to the remote pipeline thread."""
-    from . import aws, gitops, remote_run
+    from . import aws, gitops, remote_run, reservations
     c = aws.cfg()
     try:
         aws.validate(c)
@@ -290,6 +294,11 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
             raise projects.ProjectError(f"Unknown slave instance(s): {', '.join(unknown)}")
         distributed = bool(slaves)
     chosen = [s for s in slave_list() if slaves is None or s in slaves] if distributed else []
+    if reservations.blocking(distributed):       # as known here: look again, it may have been freed
+        reservations.refresh_quietly(60 if source.startswith("schedule:") else 0)
+        taken = reservations.blocking(distributed)
+        if taken:
+            raise BusyError(reservations.refusal(taken))
     changes = 0
     if (c.get("sync_method") or "push") == "push":
         from . import push_sync
@@ -311,7 +320,7 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
     try:
         with repolock.hold(5):   # a pull either sees this run as starting (and refuses) or ends before it is created
             meta = _register_remote(project, tag, t, user, props, distributed, chosen, jira, notes, extra_emails, notify,
-                                    source, auto_start, stop_after, c, branch, sha, changes, max_runs, guard)
+                                    source, auto_start, stop_after, c, branch, sha, changes, max_runs, guard, load)
     except repolock.RepoBusy:
         raise BusyError("The test did not start: the scripts of this computer are being updated from the team's "
                         "repository. Try again in a minute.")
@@ -332,7 +341,7 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
 
 
 def _register_remote(project, tag, t, user, props, distributed, chosen, jira, notes, extra_emails, notify, source,
-                     auto_start, stop_after, c, branch, sha, changes, max_runs, guard=None):
+                     auto_start, stop_after, c, branch, sha, changes, max_runs, guard=None, load=None):
     """Create the run unless the project, the Slaves or this user's quota are busy."""
     with _lock:
         mine = [r for r in active_runs() if r["kind"] == "test"]
@@ -350,7 +359,7 @@ def _register_remote(project, tag, t, user, props, distributed, chosen, jira, no
                 "created": time.time(), "started": time.time(), "jira": jira, "notes": notes,
                 "extra_emails": list(extra_emails or []), "notify": bool(notify), "source": source,
                 "auto_start": bool(auto_start), "stop_after": bool(stop_after), "branch": branch, "sha": sha,
-                "guard": guard, "local_changes": changes, "sync_method": c.get("sync_method") or "push"}
+                "guard": guard, "load": load, "local_changes": changes, "sync_method": c.get("sync_method") or "push"}
         _save(meta)
     return meta
 

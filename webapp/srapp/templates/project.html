@@ -115,6 +115,7 @@
       {% set sr = stop_rule(name) %}
       {% if sr %}<input type="hidden" name="auto_stop_asked" value="1">
       <label class="check field"><input type="checkbox" name="auto_stop" value="1" {{ 'checked' if sr.on }}> Stop by itself over the limit <span class="hint">({% if sr.p95 %}p95 &gt; {{ '{:g}'.format(sr.p95) }} ms{% endif %}{% if sr.p95 and sr.err is not none %} · {% endif %}{% if sr.err is not none %}{{ tr('errors') }} &gt; {{ '{:g}'.format(sr.err) }} %{% endif %} · {{ sr.sustain }} s)</span></label>{% endif %}
+      <div id="run-reserved" role="status" data-url="{{ url_for('run_reservation', name=name) }}" hidden></div>
       <p class="hint" id="run-autooff" data-url="{{ url_for('api_servers') }}"></p>
       {% endif %}
       {% if slaves and aws_mode %}

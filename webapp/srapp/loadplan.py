@@ -5,6 +5,7 @@ The scripts of the team that can do it read `threads`, `rampup` and `duration` w
 a script with fixed numbers like that, with the same numbers as defaults, so it runs as before until somebody asks for
 another load. The .jmx is read and edited as text: it is fast and nothing else of the file changes.
 """
+import hashlib
 import re
 from pathlib import Path
 
@@ -73,10 +74,55 @@ def read(path: Path):
         if kind == "SteppingThreadGroup":
             g["steps"] = {k: int(v) if (v := _source(_field(body, n), variables).get("value", "")).isdigit() else None
                           for k, n in STEPS.items()}
+        g["rest"] = _rest(body, kind)
         groups.append(g)
-    out = _judge(groups)
+    out = dict(_judge(groups), groups=groups)
     _cache[str(path)] = (key, out)
     return out
+
+
+def _rest(body, kind):
+    """Fingerprint of everything else in a group (loops, tables of steps, fixed expressions): the numbers the app reads
+    and the comment are left out."""
+    for name in (*FIELDS.get(kind, ()), "TestPlan.comments"):
+        body = re.sub(r'<(\w+Prop) name="' + re.escape(name) + r'">(?:\s*\d+\s*|[^<]*__P[^<]*|' + (r"[^<]*" if "comments" in name else r"(?!)")
+                      + r')</\1>', "", body)
+    return hashlib.sha1(re.sub(r"\s+", "", body).encode()).hexdigest()[:12]
+
+
+def planned(project, script, props, extra_args=""):
+    """The load a run really asks for: {groups: [[kind, users, ramp, duration, rest]], users, seconds}. A number is None
+    when the script does not let the app know it; `users` and `seconds` are then None too. Users are those of one
+    generator."""
+    given = dict(re.findall(r"-[JG]([\w.\-]+)=(\S+)", f"{extra_args or ''} {' '.join(props or [])}"))
+    rows, seconds = [], []
+    for g in read(projects.project_dir(project) / script)["groups"]:
+        n = {}
+        for what in NAMES:
+            src = g.get(what) or {}
+            v = str(given.get(src["prop"], src["value"]) if "prop" in src else src.get("value", "")).strip()
+            n[what] = int(v) if v.isdigit() else None
+        rows.append([g["kind"], n["users"], n["ramp"], n["duration"], g["rest"]])
+        seconds.append(_seconds(g, n))
+    known = [r[1] for r in rows]
+    return {"groups": rows, "users": sum(known) if known and None not in known else None,
+            "seconds": max(seconds) if seconds and None not in seconds else None}
+
+
+def _seconds(g, n):
+    if n["duration"] is None:
+        return None
+    if g["kind"] == "ThreadGroup":
+        return n["duration"]                     # the ramp-up is inside the duration
+    if n["ramp"] is None:
+        return None
+    if g["kind"] == "ConcurrencyThreadGroup":    # its unit (seconds or minutes) is another field
+        return None
+    s = g.get("steps") or {}
+    if n["users"] is None or None in s.values() or not s.get("count") or not s.get("out"):
+        return None
+    steps = -(-max(0, n["users"] - (s["first"] or s["count"])) // s["count"])
+    return s["delay"] + steps * (s["every"] + n["ramp"]) + n["ramp"] + n["duration"] + n["users"] // s["out"] * s["out_every"]
 
 
 def _judge(groups):
@@ -113,6 +159,7 @@ def of_tag(project, tag):
     if not t or not t["exists"]:
         raise projects.ProjectError(f"Unknown tag '{tag}' or missing script")
     out = dict(read(projects.project_dir(project) / t["script"]), script=t["script"])
+    out.pop("groups")
     own = dict(re.findall(r"-[JG]([\w.\-]+)=(\S+)", t.get("extra_args") or ""))
     for what in NAMES:
         if what in out and out[what]["prop"] in own:

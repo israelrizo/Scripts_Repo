@@ -519,7 +519,6 @@
 "Copy every metric of": "¿Copiar todas las métricas de",
 "into the new database and delete": "a la base nueva y borrar",
 "New name for": "Nombre nuevo para",
-
 "to confirm": "para confirmar",
 "type": "escribe",
 "Delete forever": "Borrar para siempre",
@@ -1016,5 +1015,23 @@
 "fixed users": "usuarios fijos",
 "only in JMeter": "solo en JMeter",
 "other thread groups keep their own users": "otros thread groups conservan sus propios usuarios",
-"Change this script so its users can be chosen in each run? A copy of the current file is kept.": "¿Cambiar este script para poder elegir sus usuarios en cada ejecución? Se guarda una copia del archivo actual."
+"Change this script so its users can be chosen in each run? A copy of the current file is kept.": "¿Cambiar este script para poder elegir sus usuarios en cada ejecución? Se guarda una copia del archivo actual.",
+"Reservations": "Reservas",
+"While somebody has the Master reserved, only their tests can start. A test that is already running is never stopped. Everybody needs this version of the app: older ones do not know about reservations.": "Mientras alguien tiene reservado el Master, solo pueden iniciar sus pruebas. Una prueba que ya está corriendo nunca se detiene. Todos necesitan esta versión de la app: las anteriores no conocen las reservas.",
+"What": "Qué",
+"Reason": "Motivo",
+"Master and Slaves": "Master y Slaves",
+"Only the Slaves": "Solo los Slaves",
+"Release 4.2 load test": "Prueba de carga de la versión 4.2",
+"Reserve": "Reservar",
+"An end before the start is the next day. Time zone:": "Si la hora final es anterior a la inicial, es del día siguiente. Zona horaria:",
+"freed": "liberada",
+"not valid": "no válida",
+"ended": "terminó",
+"not shared yet": "sin compartir",
+"now": "ahora",
+"reserved": "reservado",
+"Free": "Liberar",
+"Nobody has reserved the Master.": "Nadie ha reservado el Master.",
+"Another engineer needs the same project, the Slaves or the Master at that time": "Otro ingeniero necesita el mismo proyecto, los Slaves o el Master a esa hora"
 }

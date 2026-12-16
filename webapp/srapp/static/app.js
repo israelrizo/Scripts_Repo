@@ -53,7 +53,25 @@ window.SR = window.SR || {};
     dlg.querySelectorAll('input[name=distributed], input[name=slave]').forEach((c) => { c.checked = false; });
     dlg.showModal();
     runLoad(b.dataset.runTag);
+    runReserved(true);
   });
+
+  // ---- run dialog: reservations of other engineers, with the load and the Slaves chosen so far ----
+  let reservedAsk = 0;
+  const runReserved = async (fresh) => {
+    const box = document.getElementById('run-reserved'), dlg = document.getElementById('dlg-run');
+    if (!box) return;
+    const ask = ++reservedAsk, val = (n) => dlg.querySelector(`[name=${n}]`)?.value || '';
+    const q = new URLSearchParams({ tag: val('tag'), props: val('props'), users: val('load_users'), ramp: val('load_ramp'), duration: val('load_duration'),
+      slaves: dlg.querySelector('input[name=slave]:checked, input[name=distributed]:checked') ? '1' : '0' });
+    if (fresh) { box.hidden = true; q.set('fresh', '1'); }
+    try {
+      const d = await SR.getJSON(box.dataset.url + '?' + q);
+      if (ask !== reservedAsk) return;      // something else was chosen meanwhile
+      box.hidden = !d.text; box.className = 'flash ' + (d.level || ''); box.textContent = d.text || '';
+    } catch (e) { /* the server checks it again when the test starts */ }
+  };
+  document.getElementById('dlg-run')?.addEventListener('change', () => runReserved());
 
   // ---- load of the run: only what the script lets the run choose ----
   let loadCap = null;
@@ -109,7 +127,7 @@ window.SR = window.SR || {};
     if (b.dataset.load === 'script') { set('users', 'load-users', ''); set('ramp', 'load-ramp', ''); set('duration', 'load-duration', ''); }
     if (b.dataset.load === 'smoke') { set('users', 'load-users', 5); set('ramp', 'load-ramp', 5); set('duration', 'load-duration', 120); }
     if (b.dataset.load === 'double') { set('users', 'load-users', Number(loadCap.users.value) * 2); set('ramp', 'load-ramp', ''); set('duration', 'load-duration', ''); }
-    loadSteps();
+    loadSteps(); runReserved();
   });
 
   // ---- dashboard status (slaves / influx) ----
@@ -322,6 +340,17 @@ window.SR = window.SR || {};
       else if (d.instances.some((i) => i.role === 'master' && i.state === 'running' && i.ssm)) t.textContent = '✓ ' + SR.t('The Master is free: 0/{0} test slots in use.', d.max_runs || 3);
       else t.textContent = SR.t('The Master is not running.');
     } catch (e) { t.textContent = e.message; }
+  };
+
+  // ---- servers page: reservations, as they are on the Master now ----
+  SR.reservations = async () => {
+    const box = document.getElementById('reservations'); if (!box) return;
+    const note = document.getElementById('res-note');
+    try {
+      const d = await SR.getJSON(box.dataset.url);
+      document.getElementById('res-body').innerHTML = d.html;     // rendered (and escaped) by the server
+      note.textContent = d.problem ? SR.t('Last list known here:') + ' ' + d.problem : '';
+    } catch (e) { note.textContent = e.message; }
   };
 
   // ---- run dialog: auto-off notice ----

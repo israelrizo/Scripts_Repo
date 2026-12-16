@@ -1,5 +1,137 @@
 [
 [
+"{} reserved the Master ({}): {}. Wait, agree with them, or free it in Servers → Reservations",
+"{} reservó el Master ({}): {}. Espera, ponte de acuerdo, o libérala en Servidores → Reservas"
+],
+[
+"{} reserved the Master ({}). Wait, agree with them, or free it in Servers → Reservations",
+"{} reservó el Master ({}). Espera, ponte de acuerdo, o libérala en Servidores → Reservas"
+],
+[
+"{} reserved the Master ({}). The app cannot know how long this script lasts: make sure it ends before",
+"{} reservó el Master ({}). La app no puede saber cuánto dura este script: asegúrate de que termine antes"
+],
+[
+"{} reserved the Master ({}) and this test lasts about {} min: it would still be running",
+"{} reservó el Master ({}) y esta prueba dura unos {} min: todavía estaría corriendo"
+],
+[
+"{} reserved the Master ({}). Agree with them first, free the reservation, or use Force stop.",
+"{} reservó el Master ({}). Ponte de acuerdo antes, libera la reserva o usa Forzar apagado."
+],
+[
+"It will not start: {} reserved the Master: {}",
+"No va a iniciar: {} reservó el Master: {}"
+],
+[
+"{} already reserved the Master: {}",
+"{} ya reservó el Master: {}"
+],
+[
+"{} reserved the Slaves ({}): {}. Wait, agree with them, or free it in Servers → Reservations",
+"{} reservó los Slaves ({}): {}. Espera, ponte de acuerdo, o libérala en Servidores → Reservas"
+],
+[
+"{} reserved the Slaves ({}). Wait, agree with them, or free it in Servers → Reservations",
+"{} reservó los Slaves ({}). Espera, ponte de acuerdo, o libérala en Servidores → Reservas"
+],
+[
+"{} reserved the Slaves ({}). The app cannot know how long this script lasts: make sure it ends before",
+"{} reservó los Slaves ({}). La app no puede saber cuánto dura este script: asegúrate de que termine antes"
+],
+[
+"{} reserved the Slaves ({}) and this test lasts about {} min: it would still be running",
+"{} reservó los Slaves ({}) y esta prueba dura unos {} min: todavía estaría corriendo"
+],
+[
+"{} reserved the Slaves ({}). Agree with them first, free the reservation, or use Force stop.",
+"{} reservó los Slaves ({}). Ponte de acuerdo antes, libera la reserva o usa Forzar apagado."
+],
+[
+"It will not start: {} reserved the Slaves: {}",
+"No va a iniciar: {} reservó los Slaves: {}"
+],
+[
+"{} already reserved the Slaves: {}",
+"{} ya reservó los Slaves: {}"
+],
+[
+"the Master is off",
+"el Master está apagado"
+],
+[
+"Write the date and both times",
+"Escribe la fecha y las dos horas"
+],
+[
+"Choose what to reserve",
+"Elige qué reservar"
+],
+[
+"That time has already passed",
+"Ese horario ya pasó"
+],
+[
+"A reservation lasts {} hours at most",
+"Una reserva dura {} horas como máximo"
+],
+[
+"Reserve at most {} days ahead",
+"Reserva con {} días de anticipación como máximo"
+],
+[
+"You already have a reservation at that time",
+"Ya tienes una reserva en ese horario"
+],
+[
+"You already have {} reservations: free one first",
+"Ya tienes {} reservas: libera una primero"
+],
+[
+"{} reserved at the same moment and was first",
+"{} reservó en el mismo momento y fue primero"
+],
+[
+"That reservation no longer exists",
+"Esa reserva ya no existe"
+],
+[
+"Reservation freed here. The team will see it when the servers are on.",
+"Reserva liberada aquí. El equipo lo verá cuando los servidores estén encendidos."
+],
+[
+"Reservation freed.",
+"Reserva liberada."
+],
+[
+"It was of {}: let them know.",
+"Era de {}: avísale."
+],
+[
+"Reserved: {}",
+"Reservado: {}"
+],
+[
+"The servers are off, so the team cannot see this reservation yet: it is sent when they are on and this app is open, and it counts from then.",
+"Los servidores están apagados, así que el equipo todavía no ve esta reserva: se envía cuando estén encendidos y esta app esté abierta, y cuenta desde ese momento."
+],
+[
+"These scheduled tests of the team will not start: {}. Let them know.",
+"Estas pruebas programadas del equipo no van a iniciar: {}. Avísales."
+],
+[
+"reserved first by {}",
+"reservó primero {}"
+],
+[
+"Free your reservation?",
+"¿Liberar tu reserva?"
+],
+[
+"This reservation is of {}. Free it anyway? They will see that it was you.",
+"Esta reserva es de {}. ¿Liberarla de todos modos? Verá que fuiste tú."
+],
+[
 "This script cannot be prepared: it already takes its load from the run",
 "Este script ya permite elegir su carga al ejecutar"
 ],

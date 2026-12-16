@@ -284,6 +284,11 @@ def start_background():
             except Exception as exc:  # noqa: BLE001
                 print(f"[scheduler] {exc}", flush=True)
             try:
+                from . import reservations
+                reservations.tick()
+            except Exception as exc:  # noqa: BLE001
+                print(f"[scheduler/reservations] {exc}", flush=True)
+            try:
                 power_tick()
             except Exception as exc:  # noqa: BLE001
                 print(f"[scheduler/power] {exc}", flush=True)

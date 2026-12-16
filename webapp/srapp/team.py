@@ -413,6 +413,10 @@ def sync(log=print, fetch_reports=None):
     except (TeamError, aws.AwsError) as exc:
         log(f"schedules: not synced ({exc})")
 
+    from . import reservations
+    problem = reservations.refresh_quietly()
+    log("reservations: " + (f"not synced ({problem})" if problem else "up to date"))
+
     # 4. team settings (New Relic, default Chat spaces)
     try:
         applied = pull_shared()
