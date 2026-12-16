@@ -23,6 +23,7 @@
     <img class="on-light" src="{{ url_for('static', filename='brand/logo.svg') }}" alt="JMeter Control Center" width="216" height="48">
     <img class="on-dark" src="{{ url_for('static', filename='brand/logo-dark.svg') }}" alt="JMeter Control Center" width="216" height="48">
   </a>
+  <button type="button" class="btn primary side-quick" data-quick-open>▶ Quick run</button>
   <nav class="nav" aria-label="Main">
     <span class="nav-group">Tests</span>
     {{ item(url_for('monitor'), 'Live monitor', 'pulse', ep == 'monitor') }}
@@ -49,7 +50,7 @@
 <div class="main-col">
 <header class="topbar">
   <button type="button" class="btn side-btn" id="side-btn" aria-expanded="false" aria-controls="side" aria-label="Menu">{{ icon('menu') }}</button>
-  <button type="button" class="btn primary quick-btn" id="quick-open" aria-keyshortcuts="Control+K Meta+K" title="Quick run (Ctrl+K)">▶ Quick run <kbd>Ctrl K</kbd></button>
+  <button type="button" class="btn primary quick-btn" id="quick-open" data-quick-open aria-keyshortcuts="Control+K Meta+K" title="Quick run (Ctrl+K)">▶ Quick run <kbd>Ctrl K</kbd></button>
   <div class="tools">
     {% include "_mode.html" %}
     <div class="pop">

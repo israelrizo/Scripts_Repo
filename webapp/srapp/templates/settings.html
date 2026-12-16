@@ -8,8 +8,8 @@
   <h2>Integrations</h2>
   <p class="hint">Choose one to configure it.</p>
   <div class="integrations">
-    {% for anchor, label, ok in [('aws', 'AWS', s.aws.enabled and s.aws.master), ('influx', 'InfluxDB', influx_url), ('newrelic', 'New Relic', s.newrelic.enabled and s.newrelic.api_key_enc), ('grafana', 'Grafana', s.grafana.url), ('smtp', 'E-mail', s.smtp.enabled and s.smtp.user), ('chat', 'Google Chat', s.chat.enabled and s.chat.spaces), ('jira', 'Jira', s.jira.url), ('bitbucket', 'Bitbucket', s.bitbucket.workspace), ('team', 'Team', s.team.auto_sync), ('app', 'Application', s.app.public_url)] %}
-    <a href="#{{ anchor }}"><b>{{ tr(label) }}</b><span class="badge {{ 'up' if ok }}">{{ tr('configured' if ok else 'not configured') }}</span></a>
+    {% for anchor, label, ok in [('aws', 'AWS', s.aws.enabled and s.aws.master), ('influx', 'InfluxDB', none), ('newrelic', 'New Relic', s.newrelic.enabled and s.newrelic.api_key_enc), ('grafana', 'Grafana', s.grafana.url), ('smtp', 'E-mail', s.smtp.enabled and s.smtp.user), ('chat', 'Google Chat', s.chat.enabled and s.chat.spaces), ('jira', 'Jira', s.jira.url), ('bitbucket', 'Bitbucket', s.bitbucket.workspace), ('team', 'Team', s.team.auto_sync), ('app', 'Application', none)] %}
+    <a href="#{{ anchor }}"><b>{{ tr(label) }}</b>{% if ok is not none %}<span class="badge {{ 'up' if ok }}">{{ tr('configured' if ok else 'not configured') }}</span>{% endif %}</a>
     {% endfor %}
   </div>
 </nav>

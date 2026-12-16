@@ -36,7 +36,7 @@
       if (btn && btn.contains(ev.target)) open(btn, menu, menu.hidden);
       else if (menu && !menu.hidden && (t || !menu.contains(ev.target))) { open(btn, menu, false); if (t) btn.focus(); }
       if (burger && burger.contains(ev.target)) open(burger, side, !side.classList.contains('open'));
-      else if (side && side.classList.contains('open') && !side.contains(ev.target)) open(burger, side, false);
+      else if (side && side.classList.contains('open') && (!side.contains(ev.target) || ev.target.closest('[data-quick-open]'))) open(burger, side, false);
     });
     document.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Escape') return;
