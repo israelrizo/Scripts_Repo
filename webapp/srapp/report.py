@@ -102,6 +102,14 @@ def load_defaults(project):
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+def p95_limit(project):
+    """The 95th percentile (ms) the project accepts, for the limit line of the live charts; None when it has none."""
+    try:
+        return float(str(load_defaults(project).get("crit_p95") or "").replace(",", "")) or None
+    except (OSError, ValueError):
+        return None
+
+
 def save_defaults(project, fields):
     data = {k: fields.get(k, "") for k in DEFAULT_KEYS}
     _defaults_path(project).write_text(json.dumps(data, indent=2, ensure_ascii=False))

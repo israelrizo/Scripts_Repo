@@ -38,5 +38,7 @@
 "Cannot read the Master right now: {0}. Retrying…": "No se puede leer el Master por ahora: {0}. Reintentando…",
 "Copied": "Copiado",
 "Copy this link:": "Copia este enlace:",
-"The console stays on the Master and it cannot be read now: {0}": "La consola se queda en el Master y ahora no se puede leer: {0}"
+"The console stays on the Master and it cannot be read now: {0}": "La consola se queda en el Master y ahora no se puede leer: {0}",
+"Limit": "Límite",
+"{0}% of the limit": "{0}% del límite"
 }

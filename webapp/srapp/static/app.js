@@ -238,7 +238,7 @@ window.SR = window.SR || {};
       if (d.error) t.textContent = 'AWS: ' + d.error;
       else if (Array.isArray(d.active) && d.active.length) {
         const max = d.max_runs || 3;
-        t.replaceChildren(document.createTextNode('🔒 ' + SR.t('{0}/{1} test slots in use on the Master (one per project):', d.active.length, max)));
+        t.replaceChildren(document.createTextNode(SR.t('{0}/{1} test slots in use on the Master (one per project):', d.active.length, max)));
         const ul = document.createElement('ul');
         d.active.forEach((a) => { const li = document.createElement('li'); li.textContent = `${a.user} · ${a.tag} · ${a.project || '?'}${a.distributed ? ' · ' + SR.t('using the Slaves') : ''} `;
           const id = document.createElement('a'); id.className = 'mono'; id.href = '/watch/' + encodeURIComponent(a.run); id.textContent = a.run; li.append(' · ' + SR.t('run') + ' ', id);
@@ -416,7 +416,7 @@ window.SR = window.SR || {};
       if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); }
       if (e.key === 'Enter' && items[sel]) { go(items[sel]); e.preventDefault(); }
     });
-    document.getElementById('quick-open').addEventListener('click', open);
+    document.querySelectorAll('[data-quick-open]').forEach((b) => b.addEventListener('click', open));
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
     });
@@ -528,7 +528,7 @@ window.SR = window.SR || {};
         const tr = document.createElement('tr');
         tr.append(cell(link(r.url, r.run, 'mono')), cell(r.project || '?'),
           cell(Object.assign(document.createElement('code'), { textContent: r.tag }), r.distributed ? ' · Slaves' : ''),
-          cell(r.user), cell(link(r.url, '👁 ' + SR.t('Watch'), 'btn sm primary')));
+          cell(r.user), cell(link(r.url, SR.t('Watch'), 'btn sm primary')));
         return tr;
       }));
     } catch (e) { /* signed out or offline: next round */ }
@@ -540,9 +540,9 @@ window.SR = window.SR || {};
 /* [data-copy]: copy a link to the clipboard */
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-copy]');
-  if (!b) return;
-  const text = b.textContent;
-  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓ ' + window.SR.t('Copied'); }
+  if (!b || b.dataset.copied) return;
+  const label = [...b.childNodes];   // icon and text, put back afterwards
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.dataset.copied = '1'; b.textContent = '✓ ' + window.SR.t('Copied'); }
   catch (e) { window.prompt(window.SR.t('Copy this link:'), b.dataset.copy); return; }
-  setTimeout(() => { b.textContent = text; }, 1800);
+  setTimeout(() => { b.replaceChildren(...label); delete b.dataset.copied; }, 1800);
 });

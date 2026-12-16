@@ -1,7 +1,7 @@
 {# Tests other engineers are running on the Master, with a clickable run id. Filled by SR.teamLive (app.js). #}
 {% if aws_mode %}
 <div class="panel" id="team-live" data-url="{{ url_for('team_live') }}" style="border-left:4px solid var(--accent);margin-bottom:16px" hidden>
-  <h2>👁 Running now · rest of the team</h2>
+  <h2>{{ icon('eye') }} Running now · rest of the team</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Run</th><th>Project</th><th>Tag</th><th>Engineer</th><th></th></tr></thead>
     <tbody></tbody>

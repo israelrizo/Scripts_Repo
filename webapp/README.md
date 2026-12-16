@@ -58,6 +58,12 @@ python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
 SR_MODE=aws ./.venv/bin/python run.py      # → http://localhost:8090
 ```
 
+## Appearance
+
+The bar at the top of every page has the light / system / dark switch and the theme menu (also in My account → Appearance):
+**Performance** (default), **Console** (a terminal) and **Visor** (the heads-up display of a game). The choice is kept in each
+browser. A theme is a block of colours in `srapp/static/themes.css`, read by the pages and by the live charts.
+
 ## How runs work
 
 **AWS mode** (default with the launcher): the app checks that your clone is committed and pushed, starts the servers

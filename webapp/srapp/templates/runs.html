@@ -34,15 +34,15 @@
       <td>{% if r.email %}{{ r.email }}{% if r.mine %} <span class="chip">you</span>{% endif %}{% elif r.legacy %}<span class="muted">unknown</span>{% else %}{{ r.user }}{% endif %}{% if r.host and not r.legacy %}<div class="muted" style="font-size:12px">{{ r.host }}</div>{% endif %}</td>
       <td><span class="badge {{ r.status }}">{{ tr(r.status) }}</span></td>
       <td>{% if r.verdict %}<span class="badge {{ 'finished' if r.verdict == 'SATISFACTORIA' else 'failed' }}">{{ tr(r.verdict|lower) }}</span>{% endif %}
-        {% if r.jira_bug %} <a class="chip" href="{{ r.jira_bug.url }}" target="_blank" rel="noopener">🐞 {{ r.jira_bug.key }}</a>{% endif %}</td>
+        {% if r.jira_bug %} <a class="chip" href="{{ r.jira_bug.url }}" target="_blank" rel="noopener">{{ icon('bug') }} {{ r.jira_bug.key }}</a>{% endif %}</td>
       <td class="num">{{ r.totals.error_pct ~ ' %' if r.totals and r.totals.error_pct is not none else '' }}</td>
       <td class="num">{{ '{:,.0f} ms'.format(r.totals.p95) if r.totals and r.totals.p95 is not none else '' }}</td>
       <td class="right"><div class="actions">
         {% if r.result and r.local %}<a class="btn sm" href="{{ url_for('report', name=r.project, run_name=r.result) }}" target="_blank">Report</a>
         {% elif r.result and can('operator') %}<form method="post" action="{{ url_for('team_fetch') }}">{{ csrf() }}<input type="hidden" name="project" value="{{ r.project }}"><input type="hidden" name="result" value="{{ r.result }}"><button class="btn sm" title="Download this report from the Master">⇣ Fetch</button></form>{% endif %}
-        {% if r.can_bug and can('operator') %}{% if r.local %}<a class="btn sm danger" href="{{ url_for('result_jira_bug', name=r.project, run_name=r.result, next=request.full_path) }}" title="Failed the acceptance criteria: file a non-functional bug">🐞 Bug</a>{% else %}<button class="btn sm" disabled title="Fetch the report first">🐞 Bug</button>{% endif %}{% endif %}
+        {% if r.can_bug and can('operator') %}{% if r.local %}<a class="btn sm danger" href="{{ url_for('result_jira_bug', name=r.project, run_name=r.result, next=request.full_path) }}" title="Failed the acceptance criteria: file a non-functional bug">{{ icon('bug') }} Bug</a>{% else %}<button class="btn sm" disabled title="Fetch the report first">{{ icon('bug') }} Bug</button>{% endif %}{% endif %}
         {% if r.here %}<a class="btn sm" href="{{ url_for('run_detail', run_id=r.id) }}">Run</a>{% endif %}
-        {% if not r.here and not r.legacy and r.status in ('running','starting','stopping') %}<a class="btn sm" href="{{ url_for('watch_run', run_id=r.id) }}" title="Follow this test live: console, InfluxDB and New Relic">👁 Watch</a>{% endif %}
+        {% if not r.here and not r.legacy and r.status in ('running','starting','stopping') %}<a class="btn sm" href="{{ url_for('watch_run', run_id=r.id) }}" title="Follow this test live: console, InfluxDB and New Relic">{{ icon('eye') }} Watch</a>{% endif %}
       </div></td>
     </tr>
   {% else %}<tr><td colspan="10" class="empty">No team executions yet{% if f_project or f_who %} for this filter{% endif %}.</td></tr>{% endfor %}

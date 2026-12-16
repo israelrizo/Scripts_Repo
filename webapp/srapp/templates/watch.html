@@ -9,9 +9,9 @@
     <p class="sub">{{ run.project }} · by {{ run.email or run.user }} · started {{ run.started|dt }}
       {% if run.slaves %} · <span class="chip">{{ run.slaves }} slaves</span>{% elif run.distributed %} · <span class="chip">distributed</span>{% endif %}
       {% if run.props %} · <span class="mono">{{ run.props|join(' ') }}</span>{% endif %}</p>
-    <p class="sub">👁 You are watching a test launched by another engineer; it runs on the Master and you cannot stop it from here.</p>
+    <p class="sub">{{ icon('eye') }} You are watching a test launched by another engineer; it runs on the Master and you cannot stop it from here.</p>
   </div>
-  <div class="actions"><button type="button" class="btn" data-copy="{{ watch_url(run.id) }}" title="Live console, InfluxDB and New Relic for any engineer of the team">🔗 Copy live link</button><a class="btn" href="{{ url_for('runs', scope='team') }}">← Team executions</a></div>
+  <div class="actions"><button type="button" class="btn" data-copy="{{ watch_url(run.id) }}" title="Live console, InfluxDB and New Relic for any engineer of the team">{{ icon('link') }} Copy live link</button><a class="btn" href="{{ url_for('runs', scope='team') }}">← Team executions</a></div>
 </div>
 
 <div class="panel">
@@ -30,7 +30,7 @@
 {% if targets %}
   {% set t = targets[0] %}
   <h2 class="mt">Live metrics <span class="muted" style="font-weight:400">· InfluxDB</span></h2>
-  {% with db=t.db, app=t.application, start=started_ms, end=ended_ms, live=live %}
+  {% with limit=p95_limit(run.project), db=t.db, app=t.application, start=started_ms, end=ended_ms, live=live %}
     {% include "_live.html" %}
   {% endwith %}
 {% else %}

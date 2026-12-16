@@ -127,7 +127,7 @@
       <label class="check"><input type="radio" name="page_mode" value="new"> Crear una página nueva</label></div>
     {% endif %}
     <div class="actions" style="justify-content:flex-start">
-      <button class="btn" name="action" value="preview" formtarget="_blank">👁 Vista previa</button>
+      <button class="btn" name="action" value="preview" formtarget="_blank">{{ icon('eye') }} Vista previa</button>
       {% if can('operator') %}<button class="btn primary" name="action" value="publish" {{ 'disabled' if not settings }}>⇪ Publicar en Confluence</button>{% endif %}
       <span class="muted" id="publish-note"></span>
     </div>

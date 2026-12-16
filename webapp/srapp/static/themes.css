@@ -1,0 +1,83 @@
+/* Themes of the interface. theme.js sets two attributes on <html>:
+     data-theme   performance | console | visor      chosen by the user
+     data-scheme  light | dark                       from the mode (light, dark or the system's)
+   A theme is only tokens plus a few shapes. The charts read the tokens too (live.js), so they must be plain colours. */
+:root {
+  --bg: #ffffff; --side: #f7f6f2; --panel: #ffffff; --panel-2: #f7f6f2; --border: #dddcd5; --field: #8b8f99;
+  --text: #1c2333; --muted: #596172; --accent: #34405c; --accent-2: #222c44;
+  --ok: #1b6b3a; --warn: #8a5200; --err: #b3261e; --chip: #f1eee2; --chip-text: #34405c;
+  --btn-bg: #34405c; --btn-bg-hover: #222c44; --btn-text: #ffffff; --ring: #c8690a;
+  --load: #c8690a; --rt: #34405c; --tp: #797350;              /* chart series: load, response time, throughput */
+  --code: #10141c; --code-text: #d5dcea; --radius: 8px; --radius-s: 6px;
+  --shadow: none; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --head: var(--font);
+  color-scheme: light;
+}
+:root[data-scheme="dark"] {
+  --bg: #12161f; --side: #171c27; --panel: #1a202c; --panel-2: #202735; --border: #303849; --field: #6b7588;
+  --text: #e8ecf4; --muted: #a3adbf; --accent: #f0a24a; --accent-2: #f6bb78;
+  --ok: #6fd398; --warn: #f2bf69; --err: #ff8d85; --chip: #2a3041; --chip-text: #e8ecf4;
+  --btn-bg: #ee9a3a; --btn-bg-hover: #f6b367; --btn-text: #1b2130; --ring: #ee9a3a;
+  --load: #f0a24a; --rt: #a9bbea; --tp: #bdb68f; --code: #0b0e14; --code-text: #d5dcea;
+  color-scheme: dark;
+}
+
+/* ---------- Console: a terminal ---------- */
+:root[data-theme="console"] {
+  --bg: #f7f9f4; --side: #eef2e9; --panel: #fcfdfa; --panel-2: #eef2e9; --border: #b9c6b4; --field: #6f8069;
+  --text: #14281a; --muted: #4a5f4e; --accent: #11632a; --accent-2: #0b471d;
+  --ok: #11632a; --warn: #7a5200; --err: #a3241c; --chip: #dde8d8; --chip-text: #11491f;
+  --btn-bg: #11632a; --btn-bg-hover: #0b471d; --btn-text: #ffffff; --ring: #a45a00;
+  --load: #a45a00; --rt: #11632a; --tp: #1d5f8a; --code: #0a0e0a; --code-text: #b9f3c5;
+  --radius: 0px; --radius-s: 0px; --font: var(--mono); --head: var(--mono);
+}
+:root[data-theme="console"][data-scheme="dark"] {
+  --bg: #080c08; --side: #0b100b; --panel: #0d130e; --panel-2: #131c14; --border: #27452d; --field: #4c7a56;
+  --text: #cdf5d5; --muted: #86b891; --accent: #52ee80; --accent-2: #8bf7aa;
+  --ok: #52ee80; --warn: #ffd24a; --err: #ff857b; --chip: #16301c; --chip-text: #a9f5bd;
+  --btn-bg: #52ee80; --btn-bg-hover: #8bf7aa; --btn-text: #04120a; --ring: #ffd24a;
+  --load: #ffb347; --rt: #52ee80; --tp: #62c8f5; --code: #040604; --code-text: #b9f3c5;
+}
+[data-theme="console"] body { font-size: 14px; }
+[data-theme="console"] h1::before { content: "$ " / ""; color: var(--accent); }
+[data-theme="console"] h2::before { content: "# " / ""; color: var(--muted); font-weight: 400; }
+[data-theme="console"] .panel, [data-theme="console"] .kpi, [data-theme="console"] .card { border-style: solid; }
+[data-theme="console"] .nav a.active::before { content: "> " / ""; }
+[data-theme="console"] .nav a.active svg { display: none; }
+[data-theme="console"] .badge { border-radius: 0; }
+[data-theme="console"] .badge::before { border-radius: 0; width: 7px; height: 12px; }
+[data-theme="console"] .chip, [data-theme="console"] .flash { border-radius: 0; }
+[data-theme="console"] h1 { font-size: 23px; }
+
+/* ---------- Visor: the heads-up display of a game ---------- */
+:root[data-theme="visor"] {
+  --bg: #eaf0ec; --side: #dce5df; --panel: #f8fbf9; --panel-2: #e3ebe5; --border: #a5b9ae; --field: #64796d;
+  --text: #13262b; --muted: #465d62; --accent: #0a5f74; --accent-2: #07485a;
+  --ok: #2f6414; --warn: #7d4d00; --err: #a82a1c; --chip: #d3e2dc; --chip-text: #0a4c5d;
+  --btn-bg: #0a5f74; --btn-bg-hover: #07485a; --btn-text: #ffffff; --ring: #b35c00;
+  --load: #ad5800; --rt: #0a5f74; --tp: #586a1c; --code: #07131a; --code-text: #c7edf7;
+  --radius: 14px; --radius-s: 8px; --head: "Bahnschrift", "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", var(--font);
+}
+:root[data-theme="visor"][data-scheme="dark"] {
+  --bg: #07131a; --side: #0a1a22; --panel: #0c1f29; --panel-2: #122b37; --border: #24515f; --field: #4c8797;
+  --text: #dbf4fb; --muted: #8fb9c6; --accent: #63e2ff; --accent-2: #a3eeff;
+  --ok: #9be86f; --warn: #ffc85a; --err: #ff8678; --chip: #143543; --chip-text: #b5effc;
+  --btn-bg: #63e2ff; --btn-bg-hover: #a3eeff; --btn-text: #04161d; --ring: #ffb03a;
+  --load: #ffb03a; --rt: #63e2ff; --tp: #b4cf72; --code: #030a0e; --code-text: #c7edf7;
+}
+[data-theme="visor"] body { background-image: linear-gradient(color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px),
+  linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px); background-size: 36px 36px; }
+[data-theme="visor"] h1 { font-size: 32px; letter-spacing: .01em; }
+[data-theme="visor"] .kpi .value { font-family: var(--head); }
+/* cut corners where the browser can (borders and focus rings follow them); rounded elsewhere */
+@supports (corner-shape: bevel) {
+  [data-theme="visor"] .panel, [data-theme="visor"] .kpi, [data-theme="visor"] .card, [data-theme="visor"] dialog { corner-shape: bevel square; }
+  [data-theme="visor"] .btn, [data-theme="visor"] .nav a, [data-theme="visor"] .chip { corner-shape: bevel square; border-radius: 9px; }
+}
+/* the indicators as shield bars */
+[data-theme="visor"] .kpi { border-top: 5px solid transparent; background:
+  linear-gradient(var(--panel), var(--panel)) padding-box,
+  repeating-linear-gradient(90deg, var(--kpi, var(--accent)) 0 14px, transparent 14px 18px) top / 100% 5px no-repeat border-box,
+  linear-gradient(var(--border), var(--border)) border-box; }
+[data-theme="visor"] .kpi.bad { --kpi: var(--err); }
+[data-theme="visor"] .kpi.good { --kpi: var(--ok); }

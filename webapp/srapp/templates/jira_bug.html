@@ -52,7 +52,7 @@
   {% endif %}
   <label class="check field"><input type="checkbox" name="attach" value="1" {{ 'checked' if run.result_dir }} {{ 'disabled' if not run.result_dir }}> Attach the HTML report (zip) as evidence</label>
   <div class="actions">
-    <button class="btn primary" {{ 'disabled' if not jira_key }}>🐞 Create bug in Jira</button>
+    <button class="btn primary" {{ 'disabled' if not jira_key }}>{{ icon('bug') }} Create bug in Jira</button>
     <a class="btn" href="{{ back_url }}">Cancel</a>
   </div>
 </form>

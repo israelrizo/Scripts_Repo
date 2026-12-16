@@ -32,7 +32,7 @@
       {% for d in w.daily %}
       <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
         <b style="font-size:12px">{{ d.runs or '' }}</b>
-        <div style="width:100%;max-width:46px;height:{{ (d.runs / top * 120)|round|int }}px;min-height:{{ 2 if d.runs else 1 }}px;background:{{ 'var(--accent)' if d.runs else 'var(--border)' }};border-radius:4px 4px 0 0"></div>
+        <div style="width:100%;max-width:46px;height:{{ (d.runs / top * 120)|round|int }}px;min-height:{{ 2 if d.runs else 1 }}px;background:{{ 'var(--load)' if d.runs else 'var(--border)' }};border-radius:4px 4px 0 0"></div>
         <span class="muted" style="font-size:12px;margin-top:4px">{{ d.day }}</span><span class="muted" style="font-size:11px">{{ d.date }}</span>
       </div>
       {% endfor %}
@@ -62,7 +62,7 @@
       <td>{% for e in x.engineers %}{{ person(e) }}{{ ', ' if not loop.last }}{% endfor %}</td>
       <td class="mono" style="font-size:12px">{{ x.tags|join(', ') }}</td>
       <td>{% if x.satisfactory %}<span class="badge finished">{{ x.satisfactory }} satisfactory</span> {% endif %}{% if x.unsatisfactory %}<span class="badge failed">{{ x.unsatisfactory }} unsatisfactory</span>{% endif %}
-        {% for b in x.bugs %}<span class="chip">🐞 {{ b }}</span> {% endfor %}</td>
+        {% for b in x.bugs %}<span class="chip">{{ icon('bug') }} {{ b }}</span> {% endfor %}</td>
       <td class="nowrap muted">{% if x.last %}{{ x.last|dt }}{% if x.last_by %} · {{ person(x.last_by) }}{% endif %}{% else %}never{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
