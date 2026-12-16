@@ -63,7 +63,7 @@
   </div>
 
   <div class="panel mt">
-    <div class="page-head" style="margin-bottom:6px"><h2 style="margin:0">Textos del reporte</h2>
+    <div class="page-head" style="margin-bottom:.375rem"><h2 style="margin:0">Textos del reporte</h2>
       <button class="btn" name="action" value="regen" title="Rehace los textos con los valores y criterios actuales (sobrescribe tus ediciones)">↻ Regenerar textos</button></div>
     {{ area('objetivo', 'Objetivo', 4) }}
     {{ inp('base_url', 'Alcance · URL Base / Ambiente') }}
@@ -76,7 +76,7 @@
     {% if d.live %}
     <div class="grid two" id="export-charts" data-db="{{ d.targets[0].db }}" data-app="{{ d.targets[0].application }}" data-from="{{ d.start }}" data-to="{{ d.end }}">
       {% for key, label in image_names.items() %}
-      <div><h3>{{ label }}</h3><canvas data-export="{{ key }}" role="img" aria-label="{{ label }}" width="1000" height="420" style="width:100%;height:auto;background:#fff;border-radius:8px"></canvas></div>
+      <div><h3>{{ label }}</h3><canvas data-export="{{ key }}" role="img" aria-label="{{ label }}" width="1000" height="420" style="width:100%;height:auto;background:#fff;border-radius:.5rem"></canvas></div>
       {% endfor %}
     </div>
     {% else %}<p class="muted">No disponibles para esta ejecución.</p>{% endif %}

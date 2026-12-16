@@ -19,7 +19,7 @@
     <div class="field">
       <label for="f-{{ key }}">{{ label }}{% if key in required %} <span class="muted">(required)</span>{% endif %}{% if kind == 'list' %} <span class="muted">· one per line</span>{% endif %}</label>
       {% if kind == 'line' %}
-        <input type="text" id="f-{{ key }}" name="{{ key }}" value="{{ f[key] }}" {{ 'required' if key in required }} {{ 'maxlength=250' if key == 'resumen' }}{% if key == 'epica' %} placeholder="PQA-298" pattern="[A-Za-z][A-Za-z0-9_]{0,19}-[0-9]{1,9}" title="Jira epic key, e.g. PQA-298" autocapitalize="characters" style="max-width:260px"{% endif %}>
+        <input type="text" id="f-{{ key }}" name="{{ key }}" value="{{ f[key] }}" {{ 'required' if key in required }} {{ 'maxlength=250' if key == 'resumen' }}{% if key == 'epica' %} placeholder="PQA-298" pattern="[A-Za-z][A-Za-z0-9_]{0,19}-[0-9]{1,9}" title="Jira epic key, e.g. PQA-298" autocapitalize="characters" style="max-width:16.25rem"{% endif %}>
       {% elif kind == 'text' %}
         <textarea id="f-{{ key }}" name="{{ key }}" rows="3" {{ 'required' if key in required }} placeholder="{{ 'Usuarios / procesos afectados, riesgo para la liberación…' if key == 'impacto' else '' }}">{{ f[key] }}</textarea>
       {% else %}
@@ -40,8 +40,8 @@
   {% endif %}
   {% if series.rt or series.err %}
   <div class="grid two mt" id="bug-charts">
-    {% if series.rt %}<div><canvas data-bug-chart="rt" width="900" height="380" aria-label="Tiempo de respuesta" style="max-width:100%;height:auto;background:#fff;border-radius:8px"></canvas></div>{% endif %}
-    {% if series.err %}<div><canvas data-bug-chart="err" width="900" height="380" aria-label="Errores por segundo" style="max-width:100%;height:auto;background:#fff;border-radius:8px"></canvas></div>{% endif %}
+    {% if series.rt %}<div><canvas data-bug-chart="rt" width="900" height="380" aria-label="Tiempo de respuesta" style="max-width:100%;height:auto;background:#fff;border-radius:.5rem"></canvas></div>{% endif %}
+    {% if series.err %}<div><canvas data-bug-chart="err" width="900" height="380" aria-label="Errores por segundo" style="max-width:100%;height:auto;background:#fff;border-radius:.5rem"></canvas></div>{% endif %}
   </div>
   <script type="application/json" id="bug-series">{{ series|tojson }}</script>
   <input type="hidden" name="img_bug_tiempo_respuesta" id="img_bug_tiempo_respuesta">

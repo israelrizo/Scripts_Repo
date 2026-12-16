@@ -9,12 +9,12 @@
 </div>
 
 <form class="panel toolbar" method="get">
-  <div class="field" style="flex:2;min-width:260px"><label>Baseline</label>
+  <div class="field" style="flex:2;min-width:16.25rem"><label>Baseline</label>
     <select name="base">{% for r in all_results %}<option value="{{ r.name }}" {{ 'selected' if data and r.name == data.base }}>{{ r.name.replace('Ejecucion_','').replace('Run_','') }}{{ ' ★' if r.name in baselines.values() }}</option>{% endfor %}</select></div>
-  <div class="field" style="flex:3;min-width:260px"><label>Compare with (Ctrl/⌘ for several)</label>
+  <div class="field" style="flex:3;min-width:16.25rem"><label>Compare with (Ctrl/⌘ for several)</label>
     <select name="r" multiple size="4">{% for r in all_results %}<option value="{{ r.name }}" {{ 'selected' if data and r.name in data.runs[1:] }}>{{ r.name.replace('Ejecucion_','').replace('Run_','') }}</option>{% endfor %}</select></div>
   <div class="field"><label>Metric</label><select name="metric">{% for m in ['p95','avg','p90','p99'] %}<option {{ 'selected' if data and data.metric == m }}>{{ m }}</option>{% endfor %}</select></div>
-  <div class="field" style="min-width:120px"><label>Threshold %</label><input type="number" name="thr" value="{{ data.threshold|int if data else 10 }}" min="1" max="200"></div>
+  <div class="field" style="min-width:7.5rem"><label>Threshold %</label><input type="number" name="thr" value="{{ data.threshold|int if data else 10 }}" min="1" max="200"></div>
   <button class="btn primary">Compare</button>
 </form>
 
@@ -26,13 +26,13 @@
   {% for r in data.runs[1:] %}{% set t = data.stats[r].get('Total', {}) %}{% set c = data.counts[r] %}
   <div class="kpi {{ 'bad' if c.regressed else 'good' }}">
     <div class="label mono">{{ r.replace('Ejecucion_','').replace('Run_','')[:22] }}</div>
-    <div class="value">{{ c.regressed }} <span style="font-size:13px;font-weight:500">regressed</span></div>
+    <div class="value">{{ c.regressed }} <span style="font-size:.8125rem;font-weight:500">regressed</span></div>
     <div class="hint">{{ c.improved }} improved · {{ c.same }} unchanged</div>
   </div>
   {% for key, label, unit in [('avg','Avg','ms'), ('p95','p95','ms'), ('error_pct','Error','%'), ('tps','TPS','')] %}
   {% set nv, bv = t.get(key), base_total.get(key) %}
   <div class="kpi"><div class="label">{{ label }} vs baseline</div>
-    <div class="value">{{ fmt(nv, 1 if key in ('error_pct','tps') else 0) }}<span style="font-size:12px"> {{ unit }}</span></div>
+    <div class="value">{{ fmt(nv, 1 if key in ('error_pct','tps') else 0) }}<span style="font-size:.75rem"> {{ unit }}</span></div>
     {% if nv is not none and bv %}{% set d = ((nv - bv) / bv * 100)|round(1) %}{% set worse = (d > 0) if key != 'tps' else (d < 0) %}
       <div class="{{ 'delta-up' if worse else 'delta-down' }}">{{ '%+.1f'|format(d) }} % (base {{ fmt(bv, 1 if key in ('error_pct','tps') else 0) }})</div>{% endif %}
   </div>

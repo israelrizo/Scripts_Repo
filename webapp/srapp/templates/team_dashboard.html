@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf %}
 {% block title %}Dashboard{% endblock %}
-{% macro delta(cur, prev) %}{% set d = (cur - prev)|round(1) %}<span class="muted" style="font-size:12px">{% if d > 0 %}▲ {{ d|abs }}{% elif d < 0 %}▼ {{ d|abs }}{% else %}={% endif %} vs previous week</span>{% endmacro %}
+{% macro delta(cur, prev) %}{% set d = (cur - prev)|round(1) %}<span class="muted" style="font-size:.75rem">{% if d > 0 %}▲ {{ d|abs }}{% elif d < 0 %}▼ {{ d|abs }}{% else %}={% endif %} vs previous week</span>{% endmacro %}
 {% block content %}
 <div class="page-head">
   <div><h1>Dashboard</h1>
@@ -17,7 +17,7 @@
 <div class="grid kpis">
   <div class="kpi"><div class="label">Executions</div><div class="value">{{ s.runs }}</div>{{ delta(s.runs, p.runs) }}</div>
   <div class="kpi"><div class="label">Engineers</div><div class="value">{{ s.engineers }}</div>{{ delta(s.engineers, p.engineers) }}</div>
-  <div class="kpi"><div class="label">Active projects</div><div class="value">{{ w.active_projects|length }} <span class="muted" style="font-size:14px">/ {{ w.projects|length }}</span></div>{{ delta(s.projects, p.projects) }}</div>
+  <div class="kpi"><div class="label">Active projects</div><div class="value">{{ w.active_projects|length }} <span class="muted" style="font-size:.875rem">/ {{ w.projects|length }}</span></div>{{ delta(s.projects, p.projects) }}</div>
   <div class="kpi"><div class="label">Hours of testing</div><div class="value">{{ s.hours }}</div>{{ delta(s.hours, p.hours) }}</div>
   <div class="kpi good"><div class="label">Satisfactory</div><div class="value">{{ s.satisfactory }}</div></div>
   <div class="kpi {{ 'bad' if s.unsatisfactory }}"><div class="label">Unsatisfactory</div><div class="value">{{ s.unsatisfactory }}</div></div>
@@ -28,12 +28,12 @@
   <div class="panel">
     <h2>Executions per day</h2>
     {% set top = (w.daily|map(attribute='runs')|max) or 1 %}
-    <div role="img" aria-label="Executions per day: {% for d in w.daily %}{{ d.day }} {{ d.runs }}{{ ', ' if not loop.last }}{% endfor %}" style="display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px">
+    <div role="img" aria-label="Executions per day: {% for d in w.daily %}{{ d.day }} {{ d.runs }}{{ ', ' if not loop.last }}{% endfor %}" style="display:flex;align-items:flex-end;gap:min(.625rem, 1.5%);height:10.625rem;padding-top:.625rem">
       {% for d in w.daily %}
-      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
-        <b style="font-size:12px">{{ d.runs or '' }}</b>
-        <div style="width:100%;max-width:46px;height:{{ (d.runs / top * 120)|round|int }}px;min-height:{{ 2 if d.runs else 1 }}px;background:{{ 'var(--load)' if d.runs else 'var(--border)' }};border-radius:4px 4px 0 0"></div>
-        <span class="muted" style="font-size:12px;margin-top:4px">{{ d.day }}</span><span class="muted" style="font-size:11px">{{ d.date }}</span>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+        <b style="font-size:.75rem">{{ d.runs or '' }}</b>
+        <div style="width:100%;max-width:2.875rem;height:{{ (d.runs / top * 7.5)|round(2) }}rem;min-height:{{ 2 if d.runs else 1 }}px;background:{{ 'var(--load)' if d.runs else 'var(--border)' }};border-radius:.25rem .25rem 0 0"></div>
+        <span class="muted" style="font-size:.75rem;margin-top:.25rem">{{ d.day }}</span><span class="muted" style="font-size:.6875rem">{{ d.date }}</span>
       </div>
       {% endfor %}
     </div>
@@ -45,7 +45,7 @@
       <tbody>{% for e in w.engineers %}<tr>
         <td title="{{ e.who }}">{{ person(e.who) }}</td><td class="num">{{ e.runs }}</td>
         <td>{% for x in e.projects %}<span class="chip">{{ x }}</span> {% endfor %}</td>
-        <td class="mono" style="font-size:12px">{{ e.tags|join(', ') }}</td><td class="num">{{ e.hours }}</td></tr>
+        <td class="mono" style="font-size:.75rem">{{ e.tags|join(', ') }}</td><td class="num">{{ e.hours }}</td></tr>
       {% else %}<tr><td colspan="5" class="empty">No executions this week.</td></tr>{% endfor %}</tbody>
     </table></div>
   </div>
@@ -60,7 +60,7 @@
       <td><span class="badge {{ 'up' if x.active else '' }}">{{ 'active' if x.active else 'inactive' }}</span></td>
       <td class="num">{{ x.runs or '' }}</td>
       <td>{% for e in x.engineers %}{{ person(e) }}{{ ', ' if not loop.last }}{% endfor %}</td>
-      <td class="mono" style="font-size:12px">{{ x.tags|join(', ') }}</td>
+      <td class="mono" style="font-size:.75rem">{{ x.tags|join(', ') }}</td>
       <td>{% if x.satisfactory %}<span class="badge finished">{{ x.satisfactory }} satisfactory</span> {% endif %}{% if x.unsatisfactory %}<span class="badge failed">{{ x.unsatisfactory }} unsatisfactory</span>{% endif %}
         {% for b in x.bugs %}<span class="chip">{{ icon('bug') }} {{ b }}</span> {% endfor %}</td>
       <td class="nowrap muted">{% if x.last %}{{ x.last|dt }}{% if x.last_by %} · {{ person(x.last_by) }}{% endif %}{% else %}never{% endif %}</td></tr>

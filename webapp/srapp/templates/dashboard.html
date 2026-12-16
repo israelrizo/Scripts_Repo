@@ -17,7 +17,7 @@
 
 {% include "_team_live.html" %}
 {% if active %}
-<div class="panel" style="border-left:4px solid var(--accent)">
+<div class="panel" style="border-left:.25rem solid var(--accent)">
   <h2>Running now</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Run</th><th>Project</th><th>Tag</th><th>Status</th><th>Started</th><th class="num">Elapsed</th><th>User</th><th></th></tr></thead>
@@ -29,8 +29,8 @@
 
 {% set rt = recent_tags() %}
 {% if rt and can('operator') %}
-<section class="panel" aria-labelledby="runagain-title" style="margin-bottom:16px">
-  <div class="page-head" style="margin-bottom:8px"><h2 id="runagain-title" style="margin:0">Run again</h2>
+<section class="panel" aria-labelledby="runagain-title" style="margin-bottom:1rem">
+  <div class="page-head" style="margin-bottom:.5rem"><h2 id="runagain-title" style="margin:0">Run again</h2>
     <span class="hint">Or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> anywhere to run any tag</span></div>
   <div class="actions" style="justify-content:flex-start">
     {% for r in rt %}

@@ -8,7 +8,7 @@
   --ok: #1b6b3a; --warn: #8a5200; --err: #b3261e; --chip: #f1eee2; --chip-text: #34405c;
   --btn-bg: #34405c; --btn-bg-hover: #222c44; --btn-text: #ffffff; --ring: #c8690a;
   --load: #c8690a; --rt: #34405c; --tp: #797350;              /* chart series: load, response time, throughput */
-  --code: #10141c; --code-text: #d5dcea; --radius: 8px; --radius-s: 6px;
+  --code: #10141c; --code-text: #d5dcea; --radius: .5rem; --radius-s: .375rem;
   --shadow: none; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --head: var(--font);
   color-scheme: light;
@@ -38,16 +38,16 @@
   --btn-bg: #52ee80; --btn-bg-hover: #8bf7aa; --btn-text: #04120a; --ring: #ffd24a;
   --load: #ffb347; --rt: #52ee80; --tp: #62c8f5; --code: #040604; --code-text: #b9f3c5;
 }
-[data-theme="console"] body { font-size: 14px; }
+[data-theme="console"] body { font-size: .875rem; }
 [data-theme="console"] h1::before { content: "$ " / ""; color: var(--accent); }
 [data-theme="console"] h2::before { content: "# " / ""; color: var(--muted); font-weight: 400; }
 [data-theme="console"] .panel, [data-theme="console"] .kpi, [data-theme="console"] .card { border-style: solid; }
 [data-theme="console"] .nav a.active::before { content: "> " / ""; }
 [data-theme="console"] .nav a.active svg { display: none; }
 [data-theme="console"] .badge { border-radius: 0; }
-[data-theme="console"] .badge::before { border-radius: 0; width: 7px; height: 12px; }
+[data-theme="console"] .badge::before { border-radius: 0; width: .4375rem; height: .75rem; }
 [data-theme="console"] .chip, [data-theme="console"] .flash { border-radius: 0; }
-[data-theme="console"] h1 { font-size: 23px; }
+[data-theme="console"] h1 { font-size: 1.4375rem; }
 
 /* ---------- Visor: the heads-up display of a game ---------- */
 :root[data-theme="visor"] {
@@ -56,7 +56,7 @@
   --ok: #2f6414; --warn: #7d4d00; --err: #a82a1c; --chip: #d3e2dc; --chip-text: #0a4c5d;
   --btn-bg: #0a5f74; --btn-bg-hover: #07485a; --btn-text: #ffffff; --ring: #b35c00;
   --load: #ad5800; --rt: #0a5f74; --tp: #586a1c; --code: #07131a; --code-text: #c7edf7;
-  --radius: 14px; --radius-s: 8px; --head: "Bahnschrift", "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", var(--font);
+  --radius: .875rem; --radius-s: .5rem; --head: "Bahnschrift", "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", var(--font);
 }
 :root[data-theme="visor"][data-scheme="dark"] {
   --bg: #07131a; --side: #0a1a22; --panel: #0c1f29; --panel-2: #122b37; --border: #24515f; --field: #4c8797;
@@ -66,18 +66,18 @@
   --load: #ffb03a; --rt: #63e2ff; --tp: #b4cf72; --code: #030a0e; --code-text: #c7edf7;
 }
 [data-theme="visor"] body { background-image: linear-gradient(color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px),
-  linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px); background-size: 36px 36px; }
-[data-theme="visor"] h1 { font-size: 32px; letter-spacing: .01em; }
+  linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px); background-size: 2.25rem 2.25rem; }
+[data-theme="visor"] h1 { font-size: 2rem; letter-spacing: .01em; }
 [data-theme="visor"] .kpi .value { font-family: var(--head); }
 /* cut corners where the browser can (borders and focus rings follow them); rounded elsewhere */
 @supports (corner-shape: bevel) {
   [data-theme="visor"] .panel, [data-theme="visor"] .kpi, [data-theme="visor"] .card, [data-theme="visor"] dialog { corner-shape: bevel square; }
-  [data-theme="visor"] .btn, [data-theme="visor"] .nav a, [data-theme="visor"] .chip { corner-shape: bevel square; border-radius: 9px; }
+  [data-theme="visor"] .btn, [data-theme="visor"] .nav a, [data-theme="visor"] .chip { corner-shape: bevel square; border-radius: .5625rem; }
 }
 /* the indicators as shield bars */
-[data-theme="visor"] .kpi { border-top: 5px solid transparent; background:
+[data-theme="visor"] .kpi { border-top: .3125rem solid transparent; background:
   linear-gradient(var(--panel), var(--panel)) padding-box,
-  repeating-linear-gradient(90deg, var(--kpi, var(--accent)) 0 14px, transparent 14px 18px) top / 100% 5px no-repeat border-box,
+  repeating-linear-gradient(90deg, var(--kpi, var(--accent)) 0 .875rem, transparent .875rem 1.125rem) top / 100% .3125rem no-repeat border-box,
   linear-gradient(var(--border), var(--border)) border-box; }
 [data-theme="visor"] .kpi.bad { --kpi: var(--err); }
 [data-theme="visor"] .kpi.good { --kpi: var(--ok); }

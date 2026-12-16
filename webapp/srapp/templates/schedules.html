@@ -6,19 +6,19 @@
 <p class="sub">Server time {{ tz_now }} · if the generator is busy at the scheduled time the run waits up to 30 min, then the slot is skipped.</p></div></div>
 
 <div class="panel" id="sched-power" data-url="{{ url_for('api_scheduler') }}">
-  <div class="page-head" style="margin-bottom:6px"><h2 style="margin:0">Can this computer fire the schedules?</h2>
+  <div class="page-head" style="margin-bottom:.375rem"><h2 style="margin:0">Can this computer fire the schedules?</h2>
     <span class="badge" id="svc-badge">checking…</span></div>
   <div class="grid kpis">
-    <div class="kpi"><div class="label">Runs as</div><div class="value" style="font-size:15px" id="svc-mode">—</div></div>
-    <div class="kpi"><div class="label">Keep awake</div><div class="value" style="font-size:15px" id="svc-awake">—</div></div>
-    <div class="kpi"><div class="label">Wake timers</div><div class="value" style="font-size:15px" id="svc-wake">—</div></div>
-    <div class="kpi"><div class="label">Next scheduled slots</div><div class="value" style="font-size:13px" id="svc-next">—</div></div>
+    <div class="kpi"><div class="label">Runs as</div><div class="value" style="font-size:.9375rem" id="svc-mode">—</div></div>
+    <div class="kpi"><div class="label">Keep awake</div><div class="value" style="font-size:.9375rem" id="svc-awake">—</div></div>
+    <div class="kpi"><div class="label">Wake timers</div><div class="value" style="font-size:.9375rem" id="svc-wake">—</div></div>
+    <div class="kpi"><div class="label">Next scheduled slots</div><div class="value" style="font-size:.8125rem" id="svc-next">—</div></div>
   </div>
   <p class="hint mt" id="svc-hint"></p>
   {% if can('operator') %}
   <form method="post" action="{{ url_for('scheduler_power_settings') }}" class="row" style="align-items:flex-end">
     {{ csrf() }}
-    <div class="field" style="flex:0 0 220px"><label>Keep awake hours before a run</label><input type="number" name="keep_awake_hours" step="0.5" min="0" max="24" value="{{ sched_cfg.keep_awake_hours }}"></div>
+    <div class="field" style="flex:0 0 13.75rem"><label>Keep awake hours before a run</label><input type="number" name="keep_awake_hours" step="0.5" min="0" max="24" value="{{ sched_cfg.keep_awake_hours }}"></div>
     <label class="check field"><input type="checkbox" name="wake_timers" value="1" {{ 'checked' if sched_cfg.wake_timers }}> Wake the computer from sleep 5 min before each slot</label>
     <div class="field" style="flex:0"><button class="btn">Save</button></div>
   </form>
@@ -65,7 +65,7 @@
         <td class="nowrap">{% if not t.enabled %}<span class="badge">paused</span>{% elif t.next_dt %}{{ t.next_dt.strftime('%Y-%m-%d %H:%M') }}{% else %}—{% endif %}</td>
         <td>{% if t.last_run %}<a class="mono" href="{{ url_for('watch_run', run_id=t.last_run) }}">{{ t.last_run }}</a>{% if t.last_run in running_ids %} <span class="badge running">{{ tr('running') }}</span>{% endif %}<br><span class="hint">{{ t.last_slot[:16].replace('T',' ') }}</span>{% else %}—{% endif %}</td>
         <td>{% if t.distributed %}<span class="chip">slaves</span> {% endif %}{% if t.stop_after %}<span class="chip">stops servers</span>{% endif %}</td>
-        <td>{{ t.by }}{% if t.host %}<div class="muted" style="font-size:12px">{{ t.host }}</div>{% endif %}</td>
+        <td>{{ t.by }}{% if t.host %}<div class="muted" style="font-size:.75rem">{{ t.host }}</div>{% endif %}</td>
         <td class="right">{% if t.id %}<a class="btn sm" href="{{ url_for('watch_schedule', sid=t.id) }}" title="Opens the test live when it is running">{{ icon('eye') }} Watch</a>{% endif %}</td>
       </tr>
     {% else %}<tr><td colspan="7" class="empty">No schedules from other engineers (or not synced yet).</td></tr>{% endfor %}
@@ -90,7 +90,7 @@
     <div class="field"><label>Time</label><input type="time" name="at" required value="21:00"></div>
   </div>
   <div class="field" id="sch-days" style="display:none"><label>Days</label>
-    {% for d in days %}<label class="check" style="display:inline-flex;margin-right:12px"><input type="checkbox" name="days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 < 5 }}> {{ d }}</label>{% endfor %}</div>
+    {% for d in days %}<label class="check" style="display:inline-flex;margin-right:.75rem"><input type="checkbox" name="days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 < 5 }}> {{ d }}</label>{% endfor %}</div>
   <div class="row">
     <div class="field"><label>Property overrides</label><input type="text" name="props" placeholder="-Jthreads=50 -Jduration=1800"></div>
     <div class="field"><label>Jira ticket</label><input type="text" name="jira" placeholder="PERF-123"></div>

@@ -54,8 +54,8 @@
   <div class="tools">
     {% include "_mode.html" %}
     <div class="pop">
-      <button type="button" class="btn icon-btn" id="theme-btn" aria-expanded="false" aria-controls="theme-menu" title="Interface theme" aria-label="Interface theme">{{ icon('theme') }}</button>
-      <div class="pop-panel" id="theme-menu" role="group" aria-label="Interface theme" hidden>{% include "_themes.html" %}</div>
+      <button type="button" class="btn icon-btn" id="theme-btn" aria-expanded="false" aria-controls="theme-menu" title="Theme and size" aria-label="Theme and size">{{ icon('theme') }}</button>
+      <div class="pop-panel" id="theme-menu" role="group" aria-label="Theme and size" hidden>{% include "_themes.html" %}<p class="pop-title">Interface size</p>{% include "_size.html" %}</div>
     </div>
     <form method="post" action="{{ url_for('account') }}" class="lang-switch"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lang"><input type="hidden" name="next" value="{{ request.full_path }}">
       {% for code in LANGS %}<button class="{{ 'active' if current_lang() == code }}" name="lang" value="{{ code }}" aria-pressed="{{ 'true' if current_lang() == code else 'false' }}" title="{{ LANGS[code] }}">{{ code|upper }}</button>{% endfor %}</form>
