@@ -158,6 +158,13 @@ def is_local_url(url):
     return host in ("localhost", "127.0.0.1", "::1", "")
 
 
+def watch_url(run_id):
+    """Live link of a test for ANY engineer: the public URL when there is one, else localhost, where each engineer's own
+    Control Center answers (/watch works on every computer; /runs/<id> only where the test was launched)."""
+    base = (get()["app"].get("public_url") or "").rstrip("/")
+    return f"{base if base and not is_local_url(base) else f'http://localhost:{Config.PORT}'}/watch/{run_id}"
+
+
 def _project_path(project):
     if not re.match(r"^[A-Za-z0-9_\-]+$", project or ""):
         raise ValueError("bad project")

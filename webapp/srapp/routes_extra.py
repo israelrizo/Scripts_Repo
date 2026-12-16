@@ -228,6 +228,11 @@ def atlassian_settings():
     return redirect(url_for("confluence_settings", _anchor="jira"))
 
 
+def _running_ids():
+    from . import notifications
+    return {r["id"] for r in runner.active_runs()} | {a["run"] for a in notifications.live_runs()["runs"]}
+
+
 # --------------------------------------------------------------------------- schedules
 @app.route("/schedules", methods=["GET", "POST"])
 @login_required()
@@ -265,7 +270,8 @@ def schedules():
     conflicts = team.schedule_conflicts(items) if settings.aws_mode() else {}
     return render_template("schedules.html", items=items, tags=tags, days=scheduler.DAYS,
                            team_items=team.team_schedules() if settings.aws_mode() else [], conflicts=conflicts,
-                           sched_cfg=settings.get()["scheduler"],
+                           sched_cfg=settings.get()["scheduler"], running_ids=_running_ids(),
+                           schedule_link=lambda sid: settings.watch_url(f"schedule/{sid}"),
                            tz_now=scheduler.now().strftime("%Y-%m-%d %H:%M %Z"), slaves=runner.slave_list(),
                            preset_project=request.args.get("project", ""), preset_tag=request.args.get("tag", ""))
 
@@ -388,6 +394,8 @@ def git_page():
         try:
             if request.form.get("action") == "pull":
                 flash(gitops.pull(), "ok")
+            elif request.form.getlist("action")[-1] == "push":
+                flash(f"Committed and pushed {gitops.push()}.", "ok")
             else:
                 paths = request.form.getlist("paths")
                 errs = [r for r in _review_changed(paths) if r["counts"]["error"]]

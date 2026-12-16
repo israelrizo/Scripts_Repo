@@ -1,5 +1,97 @@
 [
 [
+"You and a teammate changed the same thing in: {}. Nothing was changed on this computer. To keep the team's version, undo your change (for a tag: remove it here) and pull again. Detail: {}",
+"Tú y alguien del equipo cambiaron lo mismo en: {}. No se cambió nada en este equipo. Para quedarte con la versión del equipo, deshaz tu cambio (si es un tag: quítalo aquí) y haz Pull de nuevo. Detalle: {}"
+],
+[
+"{} script(s) have quality errors (see the Quality tab). Fix them, or share them as they are.",
+"{} script(s) tienen errores de calidad (ver la pestaña Calidad). Corrígelos, o compártelos como están."
+],
+[
+"Unknown tag '{}'. It is not in the team's repository either: whoever registered it has to share it (project → Tags → Share with the team)",
+"Tag '{}' desconocido. Tampoco está en el repositorio del equipo: quien lo registró tiene que compartirlo (proyecto → Tags → Compartir con el equipo)"
+],
+[
+"{}. {} shared the tag without its script {}: ask them to share it (project → Tags → Share with the team)",
+"{}. {} compartió el tag sin su script {}: pídele que lo comparta (proyecto → Tags → Compartir con el equipo)"
+],
+[
+"{}. It is not in the team's repository either: whoever registered it has to share it (project → Tags → Share with the team)",
+"{}. Tampoco está en el repositorio del equipo: quien lo registró tiene que compartirlo (proyecto → Tags → Compartir con el equipo)"
+],
+[
+"{}. The team's version could not be brought here: {}",
+"{}. No se pudo traer la versión del equipo: {}"
+],
+[
+"{}. The team's repository could not be checked ({})",
+"{}. No se pudo consultar el repositorio del equipo ({})"
+],
+[
+"These tags would not work for the rest of the team, select their files too: {}",
+"Estos tags no le funcionarían al resto del equipo, selecciona también sus archivos: {}"
+],
+[
+"The team shared a different version of {}. Rename or remove yours (Scripts tab) and pull again. Nothing was changed on this computer.",
+"El equipo compartió otra versión de {}. Renombra o quita la tuya (pestaña Scripts) y haz Pull de nuevo. No se cambió nada en este equipo."
+],
+[
+"Committed on this computer ({}) but not shared with the team yet: {}",
+"Commit hecho en este equipo ({}) pero aún sin compartir con el equipo: {}"
+],
+[
+"Pull failed, nothing was changed on this computer: {}",
+"Falló el Pull, no se cambió nada en este equipo: {}"
+],
+[
+"A test is being copied to the servers right now; pull again in a minute",
+"Se está copiando una prueba a los servidores; haz Pull de nuevo en un minuto"
+],
+[
+"There is an unfinished merge or rebase in this folder; finish or abort it with git first",
+"Hay un merge o rebase sin terminar en esta carpeta; termínalo o abórtalo con git primero"
+],
+[
+"Already up to date.",
+"Ya está actualizado."
+],
+[
+"Updated: {} commit(s) from the team, {} of yours on top, your uncommitted changes kept.",
+"Actualizado: {} commit(s) del equipo, {} tuyos encima, tus cambios sin commit se conservaron."
+],
+[
+"Updated: {} commit(s) from the team, {} of yours on top.",
+"Actualizado: {} commit(s) del equipo, {} tuyos encima."
+],
+[
+"Updated: {} commit(s) from the team, your uncommitted changes kept.",
+"Actualizado: {} commit(s) del equipo, tus cambios sin commit se conservaron."
+],
+[
+"Updated: {} commit(s) from the team.",
+"Actualizado: {} commit(s) del equipo."
+],
+[
+"Every tag of this project is already shared.",
+"Todos los tags de este proyecto ya están compartidos."
+],
+[
+"Shared with the team ({}): {}.",
+"Compartido con el equipo ({}): {}."
+],
+[
+"It is only on this computer for now: use 'Share with the team' in the Tags tab so the others can run it.",
+"Por ahora solo está en este equipo: usa 'Compartir con el equipo' en la pestaña Tags para que los demás puedan ejecutarlo."
+],
+[
+"{} ({}) has not started yet: it runs on {}. This link opens it live then.",
+"{} ({}) aún no inicia: corre el {}. Este enlace la abrirá en vivo a esa hora."
+],
+[
+"That schedule has no test to watch (deleted, paused or not synced yet).",
+"Esa programación no tiene prueba que ver (borrada, en pausa o aún sin sincronizar)."
+],
+[
 "File too large (limit {} MB, SR_MAX_UPLOAD_MB).",
 "Archivo demasiado grande (límite {} MB, SR_MAX_UPLOAD_MB)."
 ],

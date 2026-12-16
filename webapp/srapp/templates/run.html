@@ -15,6 +15,7 @@
     {% if run.notes %}<p class="sub">📝 {{ run.notes }}</p>{% endif %}
   </div>
   <div class="actions" id="run-actions">
+    {% if run.mode == 'aws' %}<button type="button" class="btn" data-copy="{{ watch_url(run.id) }}" title="Live console, InfluxDB and New Relic for any engineer of the team">🔗 Copy live link</button>{% endif %}
     {% if run.kind != 'ops' %}<a class="btn primary" id="report-btn" target="_blank" style="{{ '' if run.result_dir and run.status == 'finished' else 'display:none' }}"
        href="{{ url_for('report', name=run.project, run_name=run.result_dir) if run.result_dir else '#' }}">Open HTML report</a>{% endif %}
     {% if run.kind == 'ops' %}<a class="btn" href="{{ url_for('servers_page') }}">← Servers</a>{% endif %}

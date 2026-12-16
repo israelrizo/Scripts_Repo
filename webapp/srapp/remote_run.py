@@ -74,6 +74,10 @@ def pipeline(run_id):
             L(f"WARNING: the servers shut down automatically at {c['auto_off']} (in {left:.0f} min)")
 
         _precheck(meta)
+        newer = gitops.project_behind(meta["project"])
+        if newer:
+            L(f"WARNING: the team has {newer} newer commit(s) of {meta['project']} that are not on this computer: this "
+              "test uses your version (Git → Pull brings theirs)")
         if (meta.get("sync_method") or "git") == "push":
             L(f"sync: copying {meta['project']} from this computer to {len(ids)} server(s) (SSH through SSM)"
               + (f" · includes {meta['local_changes']} uncommitted change(s)" if meta.get("local_changes") else ""))
@@ -109,6 +113,7 @@ def pipeline(run_id):
         pid = _launch(run_id, meta, master, ips, L)
         meta = runner.update(run_id, status="running", started=time.time(), remote_pid=pid, remote_offset=0,
                              remote_hosts=ips, stage="running")
+        L(f"live monitor for the team: {settings.watch_url(run_id)}")
         if meta["status"] == "stopping":   # a stop arrived while launching
             stop(meta)
         runner._fire("start", meta)

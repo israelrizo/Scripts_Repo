@@ -25,6 +25,8 @@
   {% endif %}
 </div>
 
+<div class="mt"></div>
+{% include "_team_live.html" %}
 <div class="panel mt">
   <div class="table-wrap"><table>
     <thead><tr><th>Project · tag</th><th>When</th><th>Next run</th><th>Options</th><th>Last result</th><th>By</th><th class="right">Actions</th></tr></thead>
@@ -36,9 +38,10 @@
         <td class="nowrap">{% if s.enabled %}{{ s.next }}{% else %}<span class="badge">paused</span>{% endif %}
           {% if conflicts[s.id] %}<div class="hint" style="color:var(--warn)" title="Team schedule within 2 h that needs the same project or the Slaves">⚠ {{ conflicts[s.id] }}</div>{% endif %}</td>
         <td class="muted">{% if s.distributed %}<span class="chip">slaves</span> {% endif %}{% if s.jira %}<span class="chip">{{ s.jira }}</span> {% endif %}<span class="mono">{{ s.props }}</span></td>
-        <td>{% set h = s.history[0] if s.history else None %}{% if h %}{% if h.result.startswith('run ') %}<a href="{{ url_for('run_detail', run_id=h.result[4:]) }}">{{ h.result }}</a>{% else %}<span class="muted">{{ h.result }}</span>{% endif %}<br><span class="hint">{{ h.slot[:16].replace('T',' ') }}</span>{% else %}—{% endif %}</td>
+        <td>{% set h = s.history[0] if s.history else None %}{% if h %}{% if h.result.startswith('run ') %}<a class="mono" href="{{ url_for('run_detail', run_id=h.result[4:]) }}">{{ h.result[4:] }}</a>{% if h.result[4:] in running_ids %} <span class="badge running">{{ tr('running') }}</span>{% endif %}{% else %}<span class="muted">{{ h.result }}</span>{% endif %}<br><span class="hint">{{ h.slot[:16].replace('T',' ') }}</span>{% else %}—{% endif %}</td>
         <td>{{ s.created_by }}</td>
-        <td><div class="actions">{% if can('operator') %}
+        <td><div class="actions">{% if aws_mode %}
+          <button type="button" class="btn sm" data-copy="{{ schedule_link(s.id) }}" title="Link of the live monitor of this schedule: it works before it starts and on every engineer's computer">🔗 Copy live link</button>{% endif %}{% if can('operator') %}
           <form method="post">{{ csrf() }}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn sm">{{ 'Pause' if s.enabled else 'Resume' }}</button></form>
           <form method="post" data-confirm="Delete this schedule?">{{ csrf() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ s.id }}"><button class="btn sm danger">Delete</button></form>
         {% endif %}</div></td>
@@ -53,17 +56,19 @@
   <h2>Team schedules <span class="muted" style="font-weight:400">· read-only, they fire on their owner's computer</span></h2>
   <p class="hint">Published on the Master by each engineer's Control Center and pulled on every team sync (Executions → Team → Sync from Master). Use it to avoid two tests fighting for the same project or the Slaves.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Project · tag</th><th>When</th><th>Next run</th><th>Options</th><th>Engineer</th></tr></thead>
+    <thead><tr><th>Project · tag</th><th>When</th><th>Next run</th><th>Last test</th><th>Options</th><th>Engineer</th><th></th></tr></thead>
     <tbody>
     {% for t in team_items %}
       <tr>
         <td>{{ t.project.replace('-jmeter-framework','')|upper }} · <code>{{ t.tag }}</code></td>
         <td>{{ t.describe }}</td>
         <td class="nowrap">{% if not t.enabled %}<span class="badge">paused</span>{% elif t.next_dt %}{{ t.next_dt.strftime('%Y-%m-%d %H:%M') }}{% else %}—{% endif %}</td>
+        <td>{% if t.last_run %}<a class="mono" href="{{ url_for('watch_run', run_id=t.last_run) }}">{{ t.last_run }}</a>{% if t.last_run in running_ids %} <span class="badge running">{{ tr('running') }}</span>{% endif %}<br><span class="hint">{{ t.last_slot[:16].replace('T',' ') }}</span>{% else %}—{% endif %}</td>
         <td>{% if t.distributed %}<span class="chip">slaves</span> {% endif %}{% if t.stop_after %}<span class="chip">stops servers</span>{% endif %}</td>
         <td>{{ t.by }}{% if t.host %}<div class="muted" style="font-size:12px">{{ t.host }}</div>{% endif %}</td>
+        <td class="right">{% if t.id %}<a class="btn sm" href="{{ url_for('watch_schedule', sid=t.id) }}" title="Opens the test live when it is running">👁 Watch</a>{% endif %}</td>
       </tr>
-    {% else %}<tr><td colspan="5" class="empty">No schedules from other engineers (or not synced yet).</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="7" class="empty">No schedules from other engineers (or not synced yet).</td></tr>{% endfor %}
     </tbody>
   </table></div>
 </div>

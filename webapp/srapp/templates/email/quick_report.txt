@@ -10,6 +10,7 @@ Inicio   : {{ s.started }}{% if event == 'end' %}   Fin: {{ s.ended }}   Duraci√
 Peticiones {{ s.totals.samples }} | Error {{ s.totals.error_pct }} % | Prom {{ '%.0f'|format(s.totals.avg or 0) }} ms | p95 {{ '%.0f'|format(s.totals.p95 or 0) }} ms | TPS {{ s.totals.tps }}
 {% for name, expected, actual, passed in s.checks %}- {{ 'OK ' if passed else 'NOK' }} {{ name }}: {{ actual }} ({{ expected }})
 {% endfor %}{% endif %}
-{% if s.report_url %}Reporte : {{ s.report_url }}
+{% if event == 'start' and s.watch_url %}Monitor en vivo (√°brelo en tu Control Center): {{ s.watch_url }}
+{% endif %}{% if s.report_url %}Reporte : {{ s.report_url }}
 {% endif %}{% if s.grafana_url %}Grafana : {{ s.grafana_url }}
 {% endif %}Consola : {{ s.run_url }}

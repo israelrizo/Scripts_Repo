@@ -18,6 +18,8 @@
   {{ csrf() }}<input type="hidden" name="action" value="commit">
   <h2>Uncommitted changes <span class="chip">{{ st.files|length }}</span></h2>
   <p class="hint">Uploads, new projects and tag edits made in the UI change your local clone. Commit &amp; push them so the rest of the team gets them (author: you).</p>
+  {% if st.ahead %}<div class="flash warn">{{ st.ahead }} commit(s) of this computer were not pushed: the team does not have them yet.
+    {% if can('operator') %}<button class="btn sm primary" name="action" value="push" formnovalidate>⇪ Push now</button>{% endif %}</div>{% endif %}
   <div class="table-wrap"><table>
     <thead><tr><th><input type="checkbox" data-check-all="paths" aria-label="Select all files" checked></th><th>File</th><th>Change</th></tr></thead>
     <tbody>{% for f in st.files %}<tr><td><input type="checkbox" name="paths" value="{{ f.path }}" checked></td><td class="mono">{{ f.path }}</td><td>{{ f.kind }}</td></tr>

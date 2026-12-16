@@ -46,6 +46,8 @@ def run_summary(meta):
         "run_url": f"{base_url}/runs/{meta['id']}", "totals": None, "worst": [], "checks": [], "verdict": "",
         "report_url": "", "grafana_url": "", "confluence_url": "", "jira_url": "", "result_dir": meta.get("result_dir"),
         "newrelic": _nr_rows(meta.get("newrelic")),
+        "watch_url": settings.watch_url(meta["id"]) if meta.get("mode") == "aws" else "",
+        "scheduled": str(meta.get("source") or "").startswith("schedule:"),
     }
     try:
         targets = rpt.influx.listener_targets(projects.project_dir(project) / meta["script"],
@@ -97,6 +99,7 @@ MOCK = {
     "status": "finished", "user": "qa.performance", "started": "06/11/2026 21:00:04", "ended": "06/11/2026 21:40:27",
     "duration": "00:40:23", "props": "-Jthreads=100 -Jrampup=300", "slaves": ["10.0.1.11", "10.0.1.12"],
     "jira": "PERF-123", "notes": "Validación de optimizaciones Paquete 5 previo a liberación.",
+    "watch_url": "http://localhost:8090/watch/abc123def456", "scheduled": False,
     "run_url": "http://localhost:8090/runs/abc123def456", "report_url": "http://localhost:8090/p/…/report/",
     "grafana_url": "http://localhost:3000/d/jmeter/jmeter?var-application=BASEINET_QA",
     "confluence_url": "https://bancobase.atlassian.net/wiki/spaces/QAPERF/pages/123456",
@@ -222,6 +225,12 @@ def chat_payload(event, s):
         widgets.append({"decoratedText": {"topLabel": "Generadores", "text": f"Master + {len(s['slaves'])} slaves"}})
     if s.get("notes"):
         widgets.append({"decoratedText": {"topLabel": "Notas", "text": s["notes"], "wrapText": True}})
+    if event == "start" and s.get("watch_url"):
+        # localhost on purpose: every engineer has the app, so the link opens the test in their own Control Center
+        lines.append(f"{'⏰ Ejecución programada · ' if s.get('scheduled') else ''}👁 Monitor en vivo (ábrelo en tu "
+                     f"Control Center): {s['watch_url']}")
+        widgets.append({"decoratedText": {"topLabel": "Monitor en vivo · se abre en tu Control Center",
+                                          "text": f"<a href=\"{s['watch_url']}\">{s['watch_url']}</a>", "wrapText": True}})
     t = s.get("totals")
     if event == "end" and t:
         kpi = (f"{t['samples']:,} peticiones · error {t['error_pct']} % · prom {t['avg'] or 0:.0f} ms · "

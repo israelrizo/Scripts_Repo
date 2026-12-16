@@ -31,6 +31,12 @@
       {% if s.notes %}<tr><td style="color:#626f86;">Notas</td><td>{{ s.notes }}</td></tr>{% endif %}
     </table>
   </td></tr>
+  {% if event == 'start' and s.watch_url %}
+  <tr><td style="padding:8px 24px;">
+    <a href="{{ s.watch_url }}" style="display:inline-block;background:#1868db;color:#ffffff;font-weight:700;font-size:13px;padding:9px 16px;border-radius:4px;text-decoration:none;">Ver monitor en vivo</a>
+    <div style="font-size:12px;color:#626f86;margin-top:6px;">{{ 'Ejecución programada. ' if s.scheduled }}Consola, InfluxDB y New Relic en vivo. Se abre en tu JMeter Control Center (debe estar abierto en tu equipo): {{ s.watch_url }}</div>
+  </td></tr>
+  {% endif %}
   {% if event == 'end' and s.totals %}{% set t = s.totals %}
   <tr><td style="padding:8px 24px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="6"><tr>

@@ -2,6 +2,7 @@
 {% block title %}Live monitor{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Live monitor</h1><p class="sub">Reads the JMeter Backend Listener metrics directly from InfluxDB (same source as Grafana).</p></div></div>
+{% include "_team_live.html" %}
 {% if influx_error %}<div class="flash error">{{ influx_error }}</div>{% endif %}
 <form class="panel toolbar" method="get" id="monitor-form">
   <div class="field"><label>Database</label>

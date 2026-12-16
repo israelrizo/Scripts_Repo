@@ -11,6 +11,7 @@
   {% if aws_mode %}<a href="{{ url_for('runs', scope='team') }}" class="{{ 'active' if scope == 'team' }}" {{ 'aria-current=page' if scope == 'team' }}>Team (Master)</a>{% endif %}
 </nav>
 
+{% include "_team_live.html" %}
 {% if scope == 'team' %}
 <form class="panel toolbar" method="get">
   <input type="hidden" name="scope" value="team">
@@ -22,10 +23,11 @@
   <span class="muted">{% if team_state.last_sync %}Last sync {{ team_state.last_sync|dt }}{% else %}Never synced: sign in (AWS SSO) or start the servers, or use “Sync from Master”.{% endif %}</span>
 </form>
 <div class="panel mt"><div class="table-wrap"><table>
-  <thead><tr><th>Started</th><th>Project</th><th>Tag</th><th>Engineer</th><th>Status</th><th>Verdict</th><th class="num">Error %</th><th class="num">p95</th><th></th></tr></thead>
+  <thead><tr><th>Run</th><th>Started</th><th>Project</th><th>Tag</th><th>Engineer</th><th>Status</th><th>Verdict</th><th class="num">Error %</th><th class="num">p95</th><th></th></tr></thead>
   <tbody>
   {% for r in team_rows %}
     <tr>
+      <td>{% if r.legacy %}<span class="muted">—</span>{% else %}<a class="mono" href="{{ url_for('watch_run', run_id=r.id) }}" title="Console, InfluxDB and New Relic of this test">{{ r.id }}</a>{% endif %}</td>
       <td class="nowrap">{{ r.started|dt if r.started else '—' }}</td>
       <td>{{ r.project }}</td>
       <td><code>{{ r.tag }}</code>{% if r.slaves %} <span class="chip">{{ r.slaves }} slaves</span>{% endif %}{% if r.legacy %} <span class="chip" title="Result folder on the Master without an execution record (before the team history, or launched outside the Control Center)">folder only</span>{% endif %}</td>
@@ -43,7 +45,7 @@
         {% if not r.here and not r.legacy and r.status in ('running','starting','stopping') %}<a class="btn sm" href="{{ url_for('watch_run', run_id=r.id) }}" title="Follow this test live: console, InfluxDB and New Relic">👁 Watch</a>{% endif %}
       </div></td>
     </tr>
-  {% else %}<tr><td colspan="9" class="empty">No team executions yet{% if f_project or f_who %} for this filter{% endif %}.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="10" class="empty">No team executions yet{% if f_project or f_who %} for this filter{% endif %}.</td></tr>{% endfor %}
   </tbody>
 </table></div></div>
 {% else %}

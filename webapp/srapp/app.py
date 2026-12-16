@@ -129,7 +129,8 @@ def _headers(resp):
 @app.context_processor
 def _ctx():
     return {"me": g.get("user"), "can": can, "cfg": Config, "grafana_url": settings.get()["grafana"].get("url"),
-            "grafana_link": settings.grafana_link, "crit_presets": rpt.CRITERIA_PRESETS, "app_version": version.info}
+            "grafana_link": settings.grafana_link, "crit_presets": rpt.CRITERIA_PRESETS, "app_version": version.info,
+            "watch_url": settings.watch_url}
 
 
 def can(role):
@@ -376,6 +377,9 @@ def project(name):
     _project_or_404(name)
     tab = request.args.get("tab", "tags")
     ctx = {"name": name, "tab": tab, "tags": projects.parse_tags(name), "slaves": runner.slave_list()}
+    if tab == "tags":
+        from . import gitops
+        ctx.update(unshared=gitops.unshared_tags(name), team_ahead=gitops.project_behind(name))
     if tab == "scripts":
         ctx.update(scripts=projects.list_scripts(name), folders=projects.test_subfolders(name),
                    folder_info=projects.test_folder_info(name))
@@ -488,7 +492,42 @@ def add_tag(name):
     projects.add_tag(name, request.form.get("tag", "").strip(), request.form.get("script", ""),
                      request.form.get("extra_args", ""), request.form.get("group", ""))
     flash(f"Tag '{request.form.get('tag')}' added to run_by_tag.sh (backup kept in instance/backups).", "ok")
+    flash("It is only on this computer for now: use 'Share with the team' in the Tags tab so the others can run it.", "warn")
     return redirect(url_for("project", name=name, tab="tags"))
+
+
+@app.post("/p/<name>/tags/share")
+@login_required("operator")
+def share_tags(name):
+    """Commit and push the tags registered here, with their scripts and data files, so the whole team can run them."""
+    from . import gitops, quality
+    _project_or_404(name)
+    back = redirect(url_for("project", name=name, tab="tags"))
+    pending = gitops.unshared_tags(name)
+    if not pending:
+        flash("Every tag of this project is already shared.", "ok")
+        return back
+    paths = sorted({f for files in pending.values() for f in files})
+    base = projects.project_dir(name)
+    bad = [p for p in paths if p.endswith(".jmx") and quality.review_file(
+        Config.REPO_ROOT / p, base, quality._tagged(base))["counts"]["error"]]
+    if bad and not request.form.get("accept_quality"):
+        flash(f"{len(bad)} script(s) have quality errors (see the Quality tab). Fix them, or share them as they are.", "warn")
+        return redirect(url_for("project", name=name, tab="tags", share="anyway"))
+    try:
+        if gitops._git("status", "--porcelain=v1", "--", f"{name}/run_by_tag.sh").strip():
+            paths.append(f"{name}/run_by_tag.sh")
+        me = users.get(g.user["username"]) or {}
+        changed = [p for p in paths if gitops._git("status", "--porcelain=v1", "--", p).strip()]
+        if changed:
+            sha = gitops.commit_and_push(changed, f"{projects.short_name(name)}: tags {', '.join(sorted(pending))}"[:200],
+                                         g.user["username"], me.get("email", ""))
+        else:   # committed before, the push never arrived
+            sha = gitops.push()
+        flash(f"Shared with the team ({sha}): {', '.join(sorted(pending))}.", "ok")
+    except Exception as exc:  # noqa: BLE001 - GitError, timeouts
+        flash(str(exc), "error")
+    return back
 
 
 @app.post("/p/<name>/tags/<tag>/delete")
@@ -530,6 +569,7 @@ def upload(name):
         else:
             projects.add_tag(name, tag, saved[0], request.form.get("extra_args", ""), request.form.get("group", ""))
             flash(f"Tag '{tag}' registered for {saved[0]}.", "ok")
+            flash("It is only on this computer for now: use 'Share with the team' in the Tags tab so the others can run it.", "warn")
     flash(f"Uploaded: {', '.join(saved)}", "ok")
     return redirect(url_for("project", name=name, tab="scripts" if kind == "script" else "data"))
 
