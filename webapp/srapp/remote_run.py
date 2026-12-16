@@ -283,7 +283,7 @@ echo "@@STARTED@@ $PID $REAL"
 def guard_text(rule):
     """The rule in words: 'p95 > 900 ms or errors > 5 % during 60 s (after 60 s of warm-up)'."""
     limits = [f"p95 > {rule['p95']:g} ms"] if rule.get("p95") else []
-    limits += [f"errors > {rule['err']:g} %"] if rule.get("err") else []
+    limits += [f"errors > {rule['err']:g} %"] if rule.get("err") is not None else []
     return f"{' or '.join(limits)} during {rule['sustain']} s (after {rule['grace']} s of warm-up)"
 
 
@@ -293,6 +293,7 @@ def _guard_start(run_id, meta, pdir):
         return ""
     code = base64.b64encode(gzip.compress((Path(__file__).parent / "guard.py").read_bytes())).decode()
     args = json.dumps(dict(meta["guard"], dir=pdir, state=f"{_jdir()}/runs/{run_id}.guard",
+                           log=f"{_jdir()}/runs/{run_id}.log",
                            stop=_shutdown_script("@PID@")))   # the pid is known only there: guard.py puts it in
     return f"""G="$J/runs/$RUN.guard.py"
 if command -v python3 >/dev/null 2>&1 && printf %s {code} | base64 -d | gunzip > "$G"; then

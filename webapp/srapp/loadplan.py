@@ -22,6 +22,9 @@ VAR = re.compile(r"^\$\{([\w.\-]+)\}$")
 FIELDS = {"ThreadGroup": ("ThreadGroup.num_threads", "ThreadGroup.ramp_time", "ThreadGroup.duration"),
           "SteppingThreadGroup": ("ThreadGroup.num_threads", "rampUp", "flighttime"),
           "ConcurrencyThreadGroup": ("TargetLevel", "RampUp", "Hold")}
+# the climb of a Stepping Thread Group: {name: element}
+STEPS = {"delay": "Threads initial delay", "first": "Start users count burst", "count": "Start users count",
+         "every": "Start users period", "out": "Stop users count", "out_every": "Stop users period"}
 LIMITS = {"users": (1, 100000), "ramp": (0, 86400), "duration": (1, 604800)}
 _cache = {}
 
@@ -67,6 +70,9 @@ def read(path: Path):
                 g[what] = _source(_field(body, name), variables)
             if kind == "ThreadGroup" and not re.search(r'name="ThreadGroup\.scheduler">true<', body):
                 g["duration"] = {}          # runs a number of loops: a duration would be ignored
+        if kind == "SteppingThreadGroup":
+            g["steps"] = {k: int(v) if (v := _source(_field(body, n), variables).get("value", "")).isdigit() else None
+                          for k, n in STEPS.items()}
         groups.append(g)
     out = _judge(groups)
     _cache[str(path)] = (key, out)
@@ -76,11 +82,17 @@ def read(path: Path):
 def _judge(groups):
     able = [g for g in groups if "prop" in g.get("users", {})]
     if able:
-        out = {"state": "ok", "partial": len(able) < len(groups)}
+        # one field changes one property: only the groups that read the same one as the first
+        same = [g for g in able if g["users"]["prop"] == able[0]["users"]["prop"]]
+        out = {"state": "ok"}
         for what in NAMES:
-            src = next((g[what] for g in able if "prop" in g.get(what, {})), None)
+            src = next((g[what] for g in same if "prop" in g.get(what, {})), None)
             if src:
                 out[what] = src
+        out["partial"] = any(g.get(w, {}).get("prop") != out[w]["prop"] for g in groups for w in NAMES if w in out)
+        steps = next((g["steps"] for g in same if "steps" in g), None)
+        if steps:
+            out["steps"] = steps
         return out
     if not groups:
         return {"state": "no", "reason": "it has no active thread group"}

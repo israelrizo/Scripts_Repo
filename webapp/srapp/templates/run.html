@@ -38,7 +38,7 @@
   </div>
 </div>
 
-{% if run.auto_stop %}<div class="flash error"><b>Stopped by itself, over the limit:</b> {{ tr(run.auto_stop) }}</div>
+{% if run.auto_stop %}<div class="flash error"><b>Stopped by itself:</b> {{ tr(run.auto_stop) }}</div>
 {% elif run.guard and run.status in ('running', 'starting', 'stopping') %}<p class="status-strip"><span class="badge" id="guard-badge">Automatic stop</span> <span class="muted" id="guard-text" data-rule="{{ tr(guard_text(run.guard)) }}">{{ tr(guard_text(run.guard)) }}</span></p>{% endif %}
 {% if run.measure is not none and run.measure is defined %}{% with alerts=run.measure %}{% include "_measure.html" %}{% endwith %}{% endif %}
 {# the metrics go first once there is something to see; the console while it starts and when the run failed #}

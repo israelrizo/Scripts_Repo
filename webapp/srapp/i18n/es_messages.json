@@ -108,8 +108,8 @@
 "Falló {} % de las peticiones y sus tiempos están en los promedios y percentiles: no los leas como la velocidad del sistema."
 ],
 [
-"The live charts counted {} times the real requests ({} against {}): the listener also counts the transaction controllers. For requests and throughput use the HTML report.",
-"Las gráficas en vivo contaron {} veces las peticiones reales ({} contra {}): el listener también cuenta los Transaction Controllers. Para peticiones y throughput usa el reporte HTML."
+"The live charts counted {} times the real requests ({} against {}): usually the listener also counts the transaction controllers; it can also be two listeners in the script or another test with the same application name. For requests and throughput use the HTML report.",
+"Las gráficas en vivo contaron {} veces las peticiones reales ({} contra {}): normalmente es porque el listener también cuenta los transaction controllers; también pueden ser dos listeners en el script u otra prueba con el mismo nombre de aplicación. Para peticiones y throughput usa el reporte HTML."
 ],
 [
 "InfluxDB received {} % of the requests: the live charts of this test are incomplete. The HTML report has them all.",
@@ -142,6 +142,10 @@
 [
 "p95 {} ms > {} ms during {} s",
 "p95 {} ms > {} ms durante {} s"
+],
+[
+"no request finished during {} s",
+"ninguna petición terminó durante {} s"
 ],
 [
 "errors {} % > {} % during {} s",

@@ -110,17 +110,17 @@ def stop_rule(project):
     Empty limits are those of the acceptance criteria. `on` is the default of the project; each run can change it."""
     d = load_defaults(project)
 
-    def num(*keys):
+    def num(*keys, zero=False):
         for k in keys:
             try:
-                v = float(str(d.get(k) or "").replace(",", ""))
+                v = float(str(d.get(k, "")).replace(",", ""))
             except ValueError:
                 continue
-            if v > 0:
+            if v > 0 or zero and v == 0:
                 return v
         return None
-    p95, err = num("stop_p95", "crit_p95"), num("stop_err", "crit_err")
-    if not p95 and not err:
+    p95, err = num("stop_p95", "crit_p95"), num("stop_err", "crit_err", zero=True)
+    if not p95 and err is None:
         return None
     grace = str(d.get("stop_grace") or "").strip()
     return {"on": bool(d.get("stop_on")), "p95": p95, "err": err, "sustain": int(num("stop_sustain") or 60),
@@ -253,8 +253,9 @@ def _duration_txt(secs):
     return (f"{h} h " if h else "") + (f"{m} min " if m else "") + (f"{s} s" if s and not h else "")
 
 
-def evaluate(fields, totals):
-    """Returns (status, list of (criterion, expected, actual, ok)). Empty criteria are ignored."""
+def evaluate(fields, totals, auto_stop=""):
+    """Returns (status, list of (criterion, expected, actual, ok)). Empty criteria are ignored. auto_stop: why the test
+    stopped by itself; it never passes, whatever its numbers say (a hung system leaves few and fast requests)."""
     checks = []
 
     def crit(name, key, actual, cmp, unit):
@@ -270,6 +271,9 @@ def evaluate(fields, totals):
 
     crit("Percentil 95", "crit_p95", totals.get("p95"), "<=", "ms")
     crit("Tasa de error", "crit_err", totals.get("error_pct"), "<=", "%")
+    if auto_stop:
+        from . import i18n
+        checks.append(("Parada automática", "no activada", i18n.translate(auto_stop, "es"), False))
     if not checks:
         return "", checks
     return ("SATISFACTORIA" if all(c[3] for c in checks) else "INSATISFACTORIA"), checks
@@ -330,7 +334,7 @@ def drafts(project, run_name, g, fields):
     app_name, scenario = fields["app_name"], fields["scenario"] or fields["test_name"]
     users = fields["users"] or "N"
     dur = _duration_txt(t["duration_s"]) or "{duración}"
-    status, checks = evaluate(fields, t)
+    status, checks = evaluate(fields, t, (g.get("meta") or {}).get("auto_stop") or "")
     cumple = {"SATISFACTORIA": "cumplió", "INSATISFACTORIA": "no cumplió"}.get(status, "{cumplió / no cumplió}")
     apta = {"SATISFACTORIA": "apta", "INSATISFACTORIA": "no apta"}.get(status, "{apta / no apta}")
     crit_txt = ", ".join(f"{c[0].lower()} {c[1]}" for c in checks) or "{criterios de aceptación}"
@@ -487,7 +491,7 @@ def build_attachments(project, run_name, g, fields):
 
 def context(project, run_name, g, fields, images, attachments, preview):
     status = fields.get("status")
-    auto_status, checks = evaluate(fields, g["totals"])
+    auto_status, checks = evaluate(fields, g["totals"], (g.get("meta") or {}).get("auto_stop") or "")
     if status not in ("SATISFACTORIA", "INSATISFACTORIA"):
         status = auto_status or "SIN EVALUAR"
     codes = [c for c in (g["live"] or {}).get("codes", []) if not c["code"].startswith("OK")]

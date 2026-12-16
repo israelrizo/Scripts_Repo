@@ -57,6 +57,21 @@ window.SR = window.SR || {};
 
   // ---- load of the run: only what the script lets the run choose ----
   let loadCap = null;
+  // Stepping Thread Group: the ramp-up is that of each step, and more users are more steps
+  const loadSteps = () => {
+    const p = document.getElementById('run-load-steps'), s = loadCap && loadCap.steps;
+    if (!p) return;
+    p.textContent = '';
+    if (!s) return;
+    const num = (i) => { const e = document.getElementById(i), v = e.value || e.placeholder; return /^\d+$/.test(v) ? Number(v) : NaN; };
+    const users = num('load-users'), ramp = num('load-ramp'), hold = num('load-duration');
+    p.textContent = SR.t('This script climbs in steps: the ramp-up is that of each step and the duration is the time at full load.');
+    if (!s.count || !s.out || s.every === null || s.delay === null || s.out_every === null) return;
+    const first = s.first || s.count, rest = Math.max(0, users - first), steps = Math.ceil(rest / s.count);
+    const climb = s.delay + steps * (s.every + ramp) + ramp, total = climb + hold + Math.floor(users / s.out) * s.out_every;
+    if (Number.isFinite(total)) p.textContent += ' ' + SR.t('With {0} users: about {1} min to reach them all and {2} min in total.', users.toLocaleString(), Math.round(climb / 60), Math.round(total / 60));
+  };
+  ['load-users', 'load-ramp', 'load-duration'].forEach((i) => document.getElementById(i)?.addEventListener('input', loadSteps));
   const runLoad = async (tag) => {
     const box = document.getElementById('run-load');
     if (!box) return;
@@ -72,7 +87,8 @@ window.SR = window.SR || {};
       fields.hidden = false;
       Object.entries(ids).forEach(([k, i]) => { const e = document.getElementById(i); e.disabled = !c[k]; e.placeholder = c[k] ? c[k].value : SR.t('fixed in the script'); });
       box.querySelector('[data-load=double]').disabled = !Number(c.users.value);
-      if (c.partial) { note.className = 'hint'; note.textContent = SR.t('Other thread groups of the script keep their own users.'); }
+      if (c.partial) { note.className = 'hint'; note.textContent = SR.t('Only the thread groups that read {0} change. The others keep their own load.', Object.keys(ids).filter((k) => c[k]).map((k) => c[k].prop).join(', ')); }
+      loadSteps();
       return;
     }
     note.className = 'flash warn';
@@ -93,6 +109,7 @@ window.SR = window.SR || {};
     if (b.dataset.load === 'script') { set('users', 'load-users', ''); set('ramp', 'load-ramp', ''); set('duration', 'load-duration', ''); }
     if (b.dataset.load === 'smoke') { set('users', 'load-users', 5); set('ramp', 'load-ramp', 5); set('duration', 'load-duration', 120); }
     if (b.dataset.load === 'double') { set('users', 'load-users', Number(loadCap.users.value) * 2); set('ramp', 'load-ramp', ''); set('duration', 'load-duration', ''); }
+    loadSteps();
   });
 
   // ---- dashboard status (slaves / influx) ----
@@ -156,6 +173,7 @@ window.SR = window.SR || {};
           const now = g.p95 === undefined ? '' : `p95 ${g.p95.toLocaleString()} ms · ${SR.t('errors')} ${g.err} %`;
           if (g.state === 'error') gt.textContent = SR.t('It is not being watched: {0}', g.problem || '');
           else if (g.state === 'stopped') gt.textContent = SR.t('Over the limit: JMeter is finishing and writing the report.');
+          else if (g.state === 'waiting' && g.n < 20) gt.textContent = SR.t('Not being judged: {0} requests in the last 30 s and it needs 20.', g.n);
           else if (g.state === 'over') gt.textContent = `${SR.t('Over the limit for {0} s', g.over_s)} · ${now}`;
           else if (now) gt.textContent = `${gt.dataset.rule} · ${SR.t('now')}: ${now}`;
         }

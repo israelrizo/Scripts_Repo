@@ -17,7 +17,9 @@ from collections import deque
 
 CHECK = 10          # seconds between looks
 WINDOW = 30         # seconds of requests in each look
-MIN_SAMPLES = 20    # fewer requests than this in a look say nothing
+MIN_SAMPLES = 20    # fewer requests than this in a look say nothing, unless FEW or more are all over the limit
+FEW = 5
+QUIET = 90          # at least this long without a finished request: Slaves may send theirs once a minute
 FIELDS = ["timeStamp", "elapsed", "label", "responseCode", "responseMessage", "threadName", "dataType", "success"]
 
 
@@ -28,6 +30,8 @@ class Watch:
         self.p95, self.err, self.sustain, self.grace = p95, err, sustain, grace
         self.rows = deque()                     # (end ms, elapsed, failed, is a transaction controller)
         self.first = self.newest = self.since = self.looked = None
+        self.began = self.heard = None          # clock of this server: first and last time new requests were seen
+        self.gap, self.busy = 0, 0         # longest pause, looks with enough requests
 
     def feed(self, start, elapsed, failed, controller=False):
         end = start + elapsed
@@ -35,17 +39,33 @@ class Watch:
         self.first = start if self.first is None else min(self.first, start)
         self.newest = end if self.newest is None else max(self.newest, end)
 
-    def check(self):
-        """{state: waiting | ok | over | stop, p95, err, n, over_s, reason}"""
-        if self.newest is None or self.newest == self.looked:
-            return None                         # nothing new since the last look
+    def _silence(self, now):
+        """A test that had requests and no longer finishes any: the system hangs and JMeter waits for it."""
+        quiet = now - self.heard
+        # JMeter writes in blocks and some scripts pause: longer than any pause seen so far
+        if self.busy < 3 or now - self.began < self.grace or quiet < max(self.sustain, QUIET, 3 * self.gap):
+            return None
+        return {"state": "stop", "n": 0, "over_s": int(quiet), "silent": True, "reason": "no request finished"}
+
+    def check(self, now=None):
+        """{state: waiting | ok | over | stop, p95, err, n, over_s, reason}. now: clock in seconds, to notice silence."""
+        if self.newest is None:
+            return None
+        if self.newest == self.looked:          # nothing new since the last look
+            return None if now is None else self._silence(now)
         self.looked = self.newest
+        if now is not None:
+            self.began = now if self.began is None else self.began
+            self.gap = max(self.gap, now - self.heard) if self.heard is not None else 0
+            self.heard = now
         low = self.newest - WINDOW * 1000
         self.rows = deque(r for r in self.rows if r[0] >= low)
         # a transaction controller repeats the time of its requests: count it only when there is nothing else
         rows = [r for r in self.rows if not r[3]] or list(self.rows)
         out = {"state": "waiting", "n": len(rows), "over_s": 0}
-        if len(rows) < MIN_SAMPLES:
+        few = len(rows) < MIN_SAMPLES
+        self.busy += not few
+        if few and (len(rows) < FEW or not all(r[2] and self.err is not None or self.p95 and r[1] > self.p95 for r in rows)):
             self.since = None
             return out
         times = sorted(r[1] for r in rows)
@@ -122,6 +142,15 @@ def main(args):
     watch = Watch(args.get("p95"), args.get("err"), args.get("sustain", 60), args.get("grace", 60))
     jtl = None
     save(state="waiting")
+    def ended():
+        """JMeter already finished the test and is writing the report: silence is normal."""
+        try:
+            with open(args["log"], "rb") as fh:
+                fh.seek(max(0, os.path.getsize(args["log"]) - 65536))
+                return b"Tidying up" in fh.read()
+        except (KeyError, OSError):
+            return False
+
     while alive(args["pid"]):
         time.sleep(args.get("check", CHECK))
         try:
@@ -133,14 +162,21 @@ def main(args):
                 jtl = Jtl(max(new, key=os.path.getmtime))
             for row in jtl.read():
                 watch.feed(*row)
-            seen = watch.check()
+            seen = watch.check(time.monotonic())
             if seen is None:
                 continue
+            if seen.pop("silent", False):
+                if ended():
+                    return
+                # an orderly shutdown waits for the answers that are not coming: interrupt them
+                stop = args["stop"].replace('"Shutdown"', '"StopTestNow"')
+            else:
+                stop = args["stop"]
             state.pop("reason", None)
             if seen["state"] != "stop":
                 save(**seen)
                 continue
-            out = subprocess.run(["bash", "-c", args["stop"]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            out = subprocess.run(["bash", "-c", stop], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  universal_newlines=True).stdout
             if "@@SENT@@" in out:
                 save(**dict(seen, state="stopped"))

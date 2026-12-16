@@ -67,7 +67,7 @@ def run_summary(meta):
             t = rpt._totals(raw)
             out["totals"] = t
             out["worst"] = sorted(rpt._transactions(raw), key=lambda x: -(x["p95"] or 0))[:5]
-            verdict, checks = rpt.evaluate(rpt.load_defaults(project), t)
+            verdict, checks = rpt.evaluate(rpt.load_defaults(project), t, meta.get("auto_stop") or "")
             out["verdict"], out["checks"] = verdict, checks
         pub = rpt.history(project).get(rd)
         if pub:
@@ -233,7 +233,7 @@ def chat_payload(event, s):
         widgets.append({"decoratedText": {"topLabel": "Monitor en vivo · se abre en tu Control Center",
                                           "text": f"<a href=\"{s['watch_url']}\">{s['watch_url']}</a>", "wrapText": True}})
     if event == "end" and s.get("auto_stop"):
-        lines.append(f"🛑 Se detuvo sola por rebasar el límite: {s['auto_stop']}")
+        lines.append(f"🛑 Se detuvo sola: {s['auto_stop']}")
         widgets.append({"decoratedText": {"topLabel": "Parada automática", "text": s["auto_stop"], "wrapText": True}})
     t = s.get("totals")
     if event == "end" and t:

@@ -934,7 +934,7 @@ def confluence_report(name, run_name):
         fields.update(rpt.drafts(name, run_name, data, fields))
         flash("Texts regenerated from the current values and criteria.", "ok")
     elif action in ("preview", "publish"):
-        now_status = rpt.evaluate(fields, data["totals"])[0] or "SIN CRITERIOS"
+        now_status = rpt.evaluate(fields, data["totals"], (data.get("meta") or {}).get("auto_stop") or "")[0] or "SIN CRITERIOS"
         if fields.get("status") == "auto" and fields.get("draft_status") and fields["draft_status"] != now_status:
             flash(f"The texts were drafted for status {fields['draft_status']} but the criteria now give "
                   f"{now_status}. Use 'Regenerar textos' or review the narrative before publishing.", "warn")
@@ -954,7 +954,7 @@ def confluence_report(name, run_name):
             return redirect(url_for("confluence_report", name=name, run_name=run_name))
         except (rpt.ReportError, confluence.ConfluenceError) as exc:
             flash(str(exc), "error")
-    auto_status, _ = rpt.evaluate(fields, data["totals"])
+    auto_status, _ = rpt.evaluate(fields, data["totals"], (data.get("meta") or {}).get("auto_stop") or "")
     return render_template("report_form.html", name=name, run_name=run_name, d=data, f=fields,
                            settings=settings, published=published, auto_status=auto_status,
                            image_names=rpt.IMAGE_NAMES, max_mb=rpt.MAX_ATTACH_MB)
