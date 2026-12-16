@@ -13,9 +13,16 @@
     document.querySelectorAll('[data-set-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setTheme === theme)));
     document.querySelectorAll('[data-set-size]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setSize === size)));
   };
+  // room of the window in units of the interface size; "auto" is the formula of app.css
+  const fold = () => {
+    const w = window.innerWidth, scale = size === 'auto' ? Math.min(1.6, Math.max(1, 1 + (w - 1920) * 0.0003125)) : size / 100;
+    root.toggleAttribute('data-narrow', w / scale <= 900);
+  };
+  window.addEventListener('resize', fold);
   const apply = () => {
     root.dataset.theme = theme;
     root.dataset.size = size;
+    fold();
     root.dataset.scheme = mode === 'system' ? (dark.matches ? 'dark' : 'light') : mode;
     mark();
     window.dispatchEvent(new Event('jmcc:theme'));

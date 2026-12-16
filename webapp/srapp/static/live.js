@@ -5,7 +5,8 @@ window.SR = window.SR || {};
   const PALETTE = ['#4f8cff', '#f0545b', '#3fb768', '#e3a33b', '#a76cf5', '#22b8cf', '#f06595', '#94a3b8', '#fab005', '#12b886'];
   // The charts are drawn on a canvas: their texts follow the interface size (the font size of <html>) from here.
   const ui = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
-  const sizeCharts = () => { if (window.Chart) { Chart.defaults.font.size = 12 * ui(); Chart.defaults.plugins.legend.labels.boxWidth = 12 * ui(); } };
+  const sizeCharts = () => { if (window.Chart) { Chart.defaults.font.size = 12 * ui(); Chart.defaults.plugins.legend.labels.boxWidth = 12 * ui();
+    Chart.defaults.elements.line.borderWidth = 3 * ui(); Chart.defaults.elements.point.radius = 3 * ui(); } };
   sizeCharts();
   let resizing;
   window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => window.dispatchEvent(new Event('jmcc:theme')), 200); });
@@ -55,7 +56,7 @@ window.SR = window.SR || {};
       if (!a || y < a.top || y > a.bottom) return;
       const ctx = chart.ctx;
       ctx.save();
-      ctx.strokeStyle = ctx.fillStyle = css('--err'); ctx.lineWidth = 2 * ui(); ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = ctx.fillStyle = css('--err'); ctx.lineWidth = 2 * ui(); ctx.setLineDash([7 * ui(), 5 * ui()]);
       ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke();
       ctx.font = `${12 * ui()}px sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
       ctx.fillText(`${SR.t('Limit')} ${fmtNum(limit)} ms`, a.right - 4, y - 4);
@@ -69,7 +70,7 @@ window.SR = window.SR || {};
       const a = chart.chartArea, s = chart.scales.x;
       if (live.cross == null || !a || live.cross < s.min || live.cross > s.max) return;
       const ctx = chart.ctx, x = Math.round(s.getPixelForValue(live.cross)) + 0.5;
-      ctx.save(); ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1;
+      ctx.save(); ctx.strokeStyle = css('--muted'); ctx.lineWidth = ui();
       ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke(); ctx.restore();
     },
   });
@@ -268,7 +269,7 @@ window.SR = window.SR || {};
       const rtOptions = baseOptions('ms', win);
       if (this.limit) rtOptions.scales.y.suggestedMax = this.limit * 1.1;   // the limit is always in sight
       this.chart('rt', { type: 'line', options: rtOptions,
-        data: { datasets: [line('95th percentile', d.p95, rt, { borderWidth: 3 * ui() }), line('Average', d.avg, tp, { borderDash: [6, 3] })] } });
+        data: { datasets: [line('95th percentile', d.p95, rt, { borderWidth: 3 * ui() }), line('Average', d.avg, tp, { borderDash: [6 * ui(), 3 * ui()] })] } });
 
       const codes = d.codes.length ? d.codes : [{ code: 'no data', count: 1 }];
       const ERR = [PALETTE[1], PALETTE[3], PALETTE[4], PALETTE[5], PALETTE[6], PALETTE[8], PALETTE[7], PALETTE[0]];
@@ -385,6 +386,6 @@ window.SR = window.SR || {};
       data: { labels: tr.map((x) => short(x.run)), datasets: [
         { label: 'Avg (ms)', data: tr.map((x) => x.avg_ms), borderColor: css('--tp'), backgroundColor: css('--tp'), tension: 0.2 },
         { label: 'p95 (ms)', data: tr.map((x) => x.p95_ms), borderColor: css('--rt'), backgroundColor: css('--rt'), tension: 0.2 },
-        { label: 'Error %', data: tr.map((x) => x.error_pct), borderColor: css('--err'), backgroundColor: css('--err'), yAxisID: 'y1', borderDash: [5, 3], tension: 0.2 }] } });
+        { label: 'Error %', data: tr.map((x) => x.error_pct), borderColor: css('--err'), backgroundColor: css('--err'), yAxisID: 'y1', borderDash: [5 * ui(), 3 * ui()], tension: 0.2 }] } });
   };
 })(window.SR);
