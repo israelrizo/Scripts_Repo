@@ -1,11 +1,15 @@
 [
 [
+"The test did not start: the scripts of this computer are being updated from the team's repository. Try again in a minute.",
+"La prueba no inició: los scripts de este equipo se están actualizando desde el repositorio del equipo. Intenta de nuevo en un minuto."
+],
+[
 "The scripts of this computer are being updated from the team's repository. Nothing was saved: try again in a minute.",
 "Los scripts de este equipo se están actualizando desde el repositorio del equipo. No se guardó nada: intenta de nuevo en un minuto."
 ],
 [
-"The pull failed and your files could not be put back as they were. Your changes are saved in git. Close JMeter and any program using the scripts, then run in the repository folder: {} — Detail: {}",
-"Falló el Pull y tus archivos no se pudieron dejar como estaban. Tus cambios están guardados en git. Cierra JMeter y cualquier programa que use los scripts, y ejecuta en la carpeta del repositorio: {} — Detalle: {}"
+"The pull failed and your files could not be put back as they were. Your changes are saved in git. Close JMeter and any program using the scripts, then run in the repository folder, one by one: {} — Detail: {}",
+"Falló el Pull y tus archivos no se pudieron dejar como estaban. Tus cambios están guardados en git. Cierra JMeter y cualquier programa que use los scripts, y ejecuta en la carpeta del repositorio, uno por uno: {} — Detalle: {}"
 ],
 [
 "The script of these tags is not on this computer: {}. Upload it to that folder (Scripts tab) or remove the tag (Tags tab), then commit again.",

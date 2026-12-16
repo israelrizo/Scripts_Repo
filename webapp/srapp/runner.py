@@ -219,6 +219,8 @@ def _team_tag(project, tag, t):
                                     f"{shared['script']}: ask them to share it (project → Tags → Share with the team)")
     try:
         pulled = gitops.pull()
+    except gitops.PullLater as exc:   # schedules try again
+        raise BusyError(f"{problem}. The team's version could not be brought here: {exc}")
     except Exception as exc:  # noqa: BLE001
         raise projects.ProjectError(f"{problem}. The team's version could not be brought here: {exc}")
     t = projects.get_tag(project, tag)
@@ -301,8 +303,9 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
         with repolock.hold(5):   # a pull either sees this run as starting (and refuses) or ends before it is created
             meta = _register_remote(project, tag, t, user, props, distributed, chosen, jira, notes, extra_emails, notify,
                                     source, auto_start, stop_after, c, branch, sha, changes, max_runs)
-    except repolock.RepoBusy as exc:
-        raise BusyError(str(exc))
+    except repolock.RepoBusy:
+        raise BusyError("The test did not start: the scripts of this computer are being updated from the team's "
+                        "repository. Try again in a minute.")
     with (_runs_dir() / f"{meta['id']}.log").open("a", encoding="utf-8", errors="replace") as fh:
         fh.write(f"### {time.strftime('%Y-%m-%d %H:%M:%S')}  user={user}  project={project}  tag={tag}\n"
                  f"### remote run on the Master through AWS SSM · {branch}@{sha[:8]}"

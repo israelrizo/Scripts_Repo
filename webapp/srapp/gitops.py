@@ -21,6 +21,10 @@ class GitError(RuntimeError):
     pass
 
 
+class PullLater(GitError):
+    """The pull was refused for something that ends by itself (a test being copied, another pull): try again soon."""
+
+
 _pull_lock = threading.Lock()
 
 
@@ -113,7 +117,7 @@ def pull():
             with hold():
                 return _pull()
         except RepoBusy as exc:
-            raise GitError(str(exc))
+            raise PullLater(str(exc))
 
 
 def _pull():
@@ -128,9 +132,9 @@ def _pull():
         return "Already up to date."
     from . import runner
     if any(r.get("status") == "starting" and r.get("kind") == "test" for r in runner.active_runs()):
-        raise GitError("A test is being copied to the servers right now; pull again in a minute")
+        raise PullLater("A test is being copied to the servers right now; pull again in a minute")
     # new files here that the team also added (e.g. a script received by chat): git refuses to overwrite them
-    same, differ = {}, []
+    same, differ, late = {}, [], {}
     names = lambda *a: {x for x in _git("-c", "core.quotepath=off", *a).split("\0") if x}   # noqa: E731
     for f in names("ls-files", "-z", "--others", "--exclude-standard") & names("diff", "-z", "--name-only", "HEAD", up):
         if not _in_ref(up, f):
@@ -148,6 +152,19 @@ def _pull():
     edits = _git(*who, "stash", "create").strip()   # tracked edits as a commit; the files are not touched
     if edits:
         _git("update-ref", "refs/jmcc/backup", edits)
+
+    def set_aside():
+        """Files another program (JMeter) saved while the pull was moving things: our own edits are already out of the
+        way, so anything that differs from HEAD now is such a save. Kept to be written back at the end."""
+        for f in names("diff", "-z", "--name-only", "HEAD"):
+            path = Config.REPO_ROOT / f
+            if path.is_file():
+                late[f] = path.read_bytes()
+                _git("checkout", "--quiet", "HEAD", "--", f)
+
+    def write_late():
+        for f, data in late.items():
+            (Config.REPO_ROOT / f).write_bytes(data)
 
     def restore():
         """Back to how the clone was. Returns what could not be put back (a file open in JMeter on Windows), or None."""
@@ -170,31 +187,45 @@ def _pull():
                 (Config.REPO_ROOT / f).write_bytes(data)
             except OSError as exc:
                 problem = problem or str(exc)
+        try:
+            write_late()
+        except OSError as exc:
+            problem = problem or str(exc)
         return problem
 
+    clean = not edits   # True while the working tree should be exactly a commit
     try:
         for f in same:
             (Config.REPO_ROOT / f).unlink()
         if edits:
             _git("reset", "--hard", "--quiet", "HEAD")
+            clean = True
         if ahead:
             _git(*opts, *who, "rebase", "--quiet", up, timeout=180)
         else:
             _git("merge", "--ff-only", "--quiet", up, timeout=180)
         if edits:
+            set_aside()
+            clean = False
             _git(*opts, *who, "stash", "apply", "--quiet", edits, timeout=120)
             _git("reset", "--quiet")   # leave them as plain uncommitted edits
+            write_late()
     except (GitError, OSError, subprocess.TimeoutExpired) as exc:
         files = _unmerged()
+        if clean and not files and not _busy_state():
+            try:
+                set_aside()
+            except (GitError, OSError, subprocess.TimeoutExpired):
+                pass   # restoring the clone matters more
         problem = restore()
         if problem:
-            cmd = f"git reset --hard {start[:12]}"
+            cmd = f"1) git reset --hard {start[:12]}"   # one by one: Windows PowerShell does not know &&
             if edits:   # its own name: the next pull reuses refs/jmcc/backup
                 rescue = f"refs/jmcc/rescue-{time.strftime('%Y%m%d-%H%M%S')}"
                 _git("update-ref", rescue, edits, check=False)
-                cmd += f" && git stash apply {rescue}"
+                cmd += f"  2) git stash apply {rescue}"
             raise GitError("The pull failed and your files could not be put back as they were. Your changes are saved in "
-                           f"git. Close JMeter and any program using the scripts, then run in the repository folder: {cmd}"
+                           f"git. Close JMeter and any program using the scripts, then run in the repository folder, one by one: {cmd}"
                            f" — Detail: {problem}")
         if files:
             raise GitError(f"You and a teammate changed the same thing in: {', '.join(files[:5])}. Nothing was changed "
@@ -216,9 +247,12 @@ def _app_changed(since):
     if not _git("diff", "--name-only", since, "HEAD", "--", "webapp/srapp", "webapp/run.py", "webapp/requirements.txt",
                 check=False).strip():
         return False
-    version.refresh()
-    notifications.add("repo", f"restart:{head_sha()}", "JMeter Control Center was updated on this computer",
-                      "Restart the app when no test is running: until then some pages may fail.", "/git", "warn")
+    try:
+        version.refresh()
+        notifications.add("repo", f"restart:{head_sha()}", "JMeter Control Center was updated on this computer",
+                          "Restart the app when no test is running: until then some pages may fail.", "/git", "warn")
+    except Exception as exc:  # noqa: BLE001 - the pull itself worked: never report it as failed
+        print(f"[gitops] restart notice not stored: {exc}", flush=True)
     return True
 
 
