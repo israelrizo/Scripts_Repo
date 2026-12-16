@@ -387,6 +387,10 @@ def project(name):
     if tab == "scripts":
         ctx.update(scripts=projects.list_scripts(name), folders=projects.test_subfolders(name),
                    folder_info=projects.test_folder_info(name))
+        from . import loadplan
+        base = projects.project_dir(name)
+        loads = [dict(loadplan.read(base / s), script=s) for s in sorted({t["script"] for t in ctx["tags"] if t["exists"]})]
+        ctx.update(loads=sorted(loads, key=lambda x: ("ok", "fixable", "no").index(x["state"])))
     elif tab == "data":
         ctx.update(data=projects.list_data(name))
     elif tab == "results":
@@ -632,14 +636,39 @@ def run(name):
     except ValueError as exc:
         raise projects.ProjectError(str(exc))
     chosen = request.form.getlist("slave") if settings.aws_mode() else None
+    from . import loadplan
+    load = loadplan.props_for(name, request.form.get("tag", ""), request.form.get("load_users"),
+                              request.form.get("load_ramp"), request.form.get("load_duration"))
     meta = runner.start_tag_run(name, request.form.get("tag", ""), g.user["username"],
-                                request.form.get("props", ""), bool(request.form.get("distributed")) or bool(chosen),
+                                " ".join([request.form.get("props", "")] + load), bool(request.form.get("distributed")) or bool(chosen),
                                 jira=request.form.get("jira", ""), notes=request.form.get("notes", ""),
                                 extra_emails=extra, notify=bool(request.form.get("notify")),
                                 auto_start=bool(request.form.get("auto_start")),
                                 stop_after=bool(request.form.get("stop_after")), slaves=chosen,
                                 auto_stop=bool(request.form.get("auto_stop")) if request.form.get("auto_stop_asked") else None)
     return redirect(url_for("run_detail", run_id=meta["id"]))
+
+
+@app.get("/api/p/<name>/load")
+@login_required()
+def tag_load(name):
+    """What load the script of a tag can be asked for (the run dialog)."""
+    from . import loadplan
+    _project_or_404(name)
+    return jsonify(loadplan.of_tag(name, request.args.get("tag", "")))
+
+
+@app.post("/p/<name>/load/prepare")
+@login_required("operator")
+def prepare_load(name):
+    from . import loadplan
+    _project_or_404(name)
+    script = request.form.get("script", "")
+    done = loadplan.prepare(name, script)
+    flash(f"{script.rsplit('/', 1)[-1]} can now be asked for another load; without one it runs as before "
+          f"({', '.join(f'{loadplan.NAMES[k]}={v}' for k, v in done.items())}).", "ok")
+    flash("The script changed only on this computer: share it on the Git page so the others can use it.", "warn")
+    return redirect(url_for("project", name=name, tab=request.form.get("tab") or "scripts"))
 
 
 @app.post("/p/<name>/sync")

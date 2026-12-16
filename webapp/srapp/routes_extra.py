@@ -258,6 +258,12 @@ def schedules():
                                  settings.parse_emails(f.get("extra_emails", "")),
                                  stop_after=bool(f.get("stop_after")))
                 flash("Execution scheduled.", "ok")
+                from . import loadplan, projects as prj
+                unread = loadplan.ignored(f.get("project", ""), prj.get_tag(f.get("project", ""), f.get("tag", ""))["script"],
+                                          (f.get("props") or "").split())
+                if unread:
+                    flash(f"The script of this tag never reads {', '.join(unread)}: the scheduled test will use the load written "
+                          "inside the script. Prepare it in project → Scripts → Load from the run.", "warn")
             elif action == "toggle":
                 s = next(x for x in scheduler.load() if x["id"] == f.get("id"))
                 scheduler.update(s["id"], enabled=not s["enabled"])

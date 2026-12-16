@@ -1,5 +1,97 @@
 [
 [
+"This script cannot be prepared: it already takes its load from the run",
+"Este script ya permite elegir su carga al ejecutar"
+],
+[
+"This script cannot be prepared: {}",
+"Este script no se puede preparar: {}"
+],
+[
+"The script was not changed: its users are in a variable; change them in JMeter",
+"No se cambió el script: sus usuarios están en una variable; cámbialos en JMeter"
+],
+[
+"Script file not found",
+"No se encontró el archivo del script"
+],
+[
+"The load of '{}' cannot be changed from here: its {} users are written inside the script. The test was not started",
+"La carga de '{}' no se puede cambiar desde aquí: sus {} usuarios están escritos dentro del script. La prueba no se inició"
+],
+[
+"The load of '{}' cannot be changed from here: it has {} thread groups with their own users: decide in JMeter how to share them. The test was not started",
+"La carga de '{}' no se puede cambiar desde aquí: tiene {} thread groups con sus propios usuarios: decide en JMeter cómo repartirlos. La prueba no se inició"
+],
+[
+"The load of '{}' cannot be changed from here: its load is a table of steps inside the script ({}): change it in JMeter. The test was not started",
+"La carga de '{}' no se puede cambiar desde aquí: su carga es una tabla de pasos dentro del script ({}): cámbiala en JMeter. La prueba no se inició"
+],
+[
+"The load of '{}' cannot be changed from here: it has no active thread group. The test was not started",
+"La carga de '{}' no se puede cambiar desde aquí: no tiene un thread group activo. La prueba no se inició"
+],
+[
+"The load of '{}' cannot be changed from here: its users come from an expression the app does not understand. The test was not started",
+"La carga de '{}' no se puede cambiar desde aquí: sus usuarios vienen de una expresión que la app no entiende. La prueba no se inició"
+],
+[
+"its {} users are written inside the script",
+"sus {} usuarios están escritos dentro del script"
+],
+[
+"it has {} thread groups with their own users: decide in JMeter how to share them",
+"tiene {} thread groups con sus propios usuarios: decide en JMeter cómo repartirlos"
+],
+[
+"its load is a table of steps inside the script ({}): change it in JMeter",
+"su carga es una tabla de pasos dentro del script ({}): cámbiala en JMeter"
+],
+[
+"it has no active thread group",
+"no tiene un thread group activo"
+],
+[
+"its users come from an expression the app does not understand",
+"sus usuarios vienen de una expresión que la app no entiende"
+],
+[
+"Load: the users must be a number from {} to {}",
+"Carga: el número de usuarios debe ir de {} a {}"
+],
+[
+"Load: the ramp-up must be a number from {} to {}",
+"Carga: la subida debe ir de {} a {}"
+],
+[
+"Load: the duration must be a number from {} to {}",
+"Carga: la duración debe ir de {} a {}"
+],
+[
+"The script of '{}' does not let the users be changed. The test was not started",
+"El script de '{}' no permite cambiar los usuarios. La prueba no se inició"
+],
+[
+"The script of '{}' does not let the ramp-up be changed. The test was not started",
+"El script de '{}' no permite cambiar la subida. La prueba no se inició"
+],
+[
+"The script of '{}' does not let the duration be changed. The test was not started",
+"El script de '{}' no permite cambiar la duración. La prueba no se inició"
+],
+[
+"{} can now be asked for another load; without one it runs as before ({}).",
+"Ya se le puede pedir otra carga a {}; sin pedirla corre igual que antes ({})."
+],
+[
+"The script changed only on this computer: share it on the Git page so the others can use it.",
+"El script cambió solo en este equipo: compártelo en la página Git para que los demás lo usen."
+],
+[
+"The script of this tag never reads {}: the scheduled test will use the load written inside the script. Prepare it in project → Scripts → Load from the run.",
+"El script de este tag nunca lee {}: la prueba programada usará la carga escrita dentro del script. Prepáralo en proyecto → Scripts → Carga desde la ejecución."
+],
+[
 "{} was short of resources in {} % of the readings (CPU up to {} %): part of the times may be the generator's, not the system's.",
 "Al generador {} le faltaron recursos en {} % de las lecturas (CPU hasta {} %): parte de los tiempos puede ser suya y no del sistema."
 ],

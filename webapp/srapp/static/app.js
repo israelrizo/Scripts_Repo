@@ -8,7 +8,7 @@ window.SR = window.SR || {};
   SR.t = (s, ...args) => (SR.i18n[s] || s).replace(/\{(\d+)\}/g, (m, i) => (args[i] ?? m));
 
   // a message of the server with a number in it: "CPU at 93 %" is looked up as "CPU at {0} %"
-  SR.tr = (s) => { const n = []; const key = String(s).replace(/\d+(?:\.\d+)?/g, (m) => `{${n.push(m) - 1}}`); return SR.i18n[key] ? SR.t(key, ...n) : s; };
+  SR.tr = (s) => { const n = []; const key = String(s).replace(/\d+(?:[.,]\d+)*/g, (m) => `{${n.push(m) - 1}}`); return SR.i18n[key] ? SR.t(key, ...n) : s; };
 
   SR.getJSON = async (url) => {
     const r = await fetch(url, { headers: { 'X-CSRF-Token': csrf() }, credentials: 'same-origin' });
@@ -52,6 +52,47 @@ window.SR = window.SR || {};
     // Master only unless the engineer asks for the Slaves
     dlg.querySelectorAll('input[name=distributed], input[name=slave]').forEach((c) => { c.checked = false; });
     dlg.showModal();
+    runLoad(b.dataset.runTag);
+  });
+
+  // ---- load of the run: only what the script lets the run choose ----
+  let loadCap = null;
+  const runLoad = async (tag) => {
+    const box = document.getElementById('run-load');
+    if (!box) return;
+    const fields = document.getElementById('run-load-fields'), note = document.getElementById('run-load-note');
+    const ids = { users: 'load-users', ramp: 'load-ramp', duration: 'load-duration' };
+    loadCap = null; fields.hidden = true; note.className = 'hint'; note.textContent = SR.t('Reading the script…');
+    Object.values(ids).forEach((i) => { const e = document.getElementById(i); e.value = ''; e.disabled = true; e.placeholder = ''; });
+    let c;
+    try { c = await SR.getJSON(box.dataset.url + '?tag=' + encodeURIComponent(tag)); } catch (e) { note.textContent = e.message; return; }
+    if (document.getElementById('run-tag').value !== tag) return;   // another tag was opened meanwhile
+    loadCap = c; note.replaceChildren(); note.className = '';
+    if (c.state === 'ok') {
+      fields.hidden = false;
+      Object.entries(ids).forEach(([k, i]) => { const e = document.getElementById(i); e.disabled = !c[k]; e.placeholder = c[k] ? c[k].value : SR.t('fixed in the script'); });
+      box.querySelector('[data-load=double]').disabled = !Number(c.users.value);
+      if (c.partial) { note.className = 'hint'; note.textContent = SR.t('Other thread groups of the script keep their own users.'); }
+      return;
+    }
+    note.className = 'flash warn';
+    note.append(Object.assign(document.createElement('b'), { textContent: SR.t('The users of this script cannot be chosen here:') }), ' ' + SR.tr(c.reason) + '. ');
+    if (c.state === 'fixable' && document.getElementById('prepare-load')) {
+      const p = Object.assign(document.createElement('button'), { type: 'button', className: 'btn sm', textContent: SR.t('Prepare this script') });
+      p.addEventListener('click', () => {
+        if (!confirm(SR.t('Change this script so its users can be chosen in each run? A copy of the current file is kept.'))) return;
+        const f = document.getElementById('prepare-load'); f.querySelector('[name=script]').value = c.script; f.submit();
+      });
+      note.append(p);
+    }
+  };
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-load]');
+    if (!b || !loadCap) return;
+    const set = (k, i, v) => { const e = document.getElementById(i); if (loadCap[k]) e.value = v; };
+    if (b.dataset.load === 'script') { set('users', 'load-users', ''); set('ramp', 'load-ramp', ''); set('duration', 'load-duration', ''); }
+    if (b.dataset.load === 'smoke') { set('users', 'load-users', 5); set('ramp', 'load-ramp', 5); set('duration', 'load-duration', 120); }
+    if (b.dataset.load === 'double') { set('users', 'load-users', Number(loadCap.users.value) * 2); set('ramp', 'load-ramp', ''); set('duration', 'load-duration', ''); }
   });
 
   // ---- dashboard status (slaves / influx) ----

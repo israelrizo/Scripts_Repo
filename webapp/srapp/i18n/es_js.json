@@ -61,5 +61,18 @@
 "healthy": "bien",
 "Network": "Red",
 "CPU withheld": "CPU retenido",
-"peak CPU": "CPU máximo"
+"peak CPU": "CPU máximo",
+"its {0} users are written inside the script": "sus {0} usuarios están escritos dentro del script",
+"it has {0} thread groups with their own users: decide in JMeter how to share them": "tiene {0} thread groups con sus propios usuarios: decide en JMeter cómo repartirlos",
+"it has no active thread group": "no tiene un thread group activo",
+"its users come from an expression the app does not understand": "sus usuarios vienen de una expresión que la app no entiende",
+"Reading the script…": "Leyendo el script…",
+"fixed in the script": "fijo en el script",
+"Other thread groups of the script keep their own users.": "Otros thread groups del script conservan sus propios usuarios.",
+"The users of this script cannot be chosen here:": "Los usuarios de este script no se pueden elegir aquí:",
+"Prepare this script": "Preparar este script",
+"Change this script so its users can be chosen in each run? A copy of the current file is kept.": "¿Cambiar este script para poder elegir sus usuarios en cada ejecución? Se guarda una copia del archivo actual.",
+"its load is a table of steps inside the script (UltimateThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (UltimateThreadGroup): cámbiala en JMeter",
+"its load is a table of steps inside the script (ArrivalsThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (ArrivalsThreadGroup): cámbiala en JMeter",
+"its load is a table of steps inside the script (FreeFormArrivalsThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (FreeFormArrivalsThreadGroup): cámbiala en JMeter"
 }
