@@ -31,7 +31,7 @@
       <td class="nowrap">{{ r.started|dt if r.started else '—' }}</td>
       <td>{{ r.project }}</td>
       <td><code>{{ r.tag }}</code>{% if r.slaves %} <span class="chip">{{ r.slaves }} slaves</span>{% endif %}{% if r.legacy %} <span class="chip" title="Result folder on the Master without an execution record (before the team history, or launched outside the Control Center)">folder only</span>{% endif %}</td>
-      <td>{% if r.email %}{{ r.email }}{% if r.mine %} <span class="chip">you</span>{% endif %}{% elif r.legacy %}<span class="muted">unknown</span>{% else %}{{ r.user }}{% endif %}{% if r.host and not r.legacy %}<div class="muted" style="font-size:12px">{{ r.host }}</div>{% endif %}</td>
+      <td>{% if r.email %}{{ r.email }}{% if r.mine %} <span class="chip">you</span>{% endif %}{% elif r.legacy %}<span class="muted">unknown</span>{% else %}{{ r.user }}{% endif %}{% if r.host and not r.legacy %}<div class="muted" style="font-size:.75rem">{{ r.host }}</div>{% endif %}</td>
       <td><span class="badge {{ r.status }}">{{ tr(r.status) }}</span></td>
       <td>{% if r.verdict %}<span class="badge {{ 'finished' if r.verdict == 'SATISFACTORIA' else 'failed' }}">{{ tr(r.verdict|lower) }}</span>{% endif %}
         {% if r.jira_bug %} <a class="chip" href="{{ r.jira_bug.url }}" target="_blank" rel="noopener">{{ icon('bug') }} {{ r.jira_bug.key }}</a>{% endif %}</td>

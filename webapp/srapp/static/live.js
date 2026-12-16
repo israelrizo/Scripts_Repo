@@ -3,6 +3,13 @@ window.SR = window.SR || {};
 (function (SR) {
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const PALETTE = ['#4f8cff', '#f0545b', '#3fb768', '#e3a33b', '#a76cf5', '#22b8cf', '#f06595', '#94a3b8', '#fab005', '#12b886'];
+  // The charts are drawn on a canvas: their texts follow the interface size (the font size of <html>) from here.
+  const ui = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+  const sizeCharts = () => { if (window.Chart) { Chart.defaults.font.size = 12 * ui(); Chart.defaults.plugins.legend.labels.boxWidth = 12 * ui(); } };
+  sizeCharts();
+  let resizing;
+  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => window.dispatchEvent(new Event('jmcc:theme')), 200); });
+  window.addEventListener('jmcc:theme', sizeCharts);
   const fmtTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const fmtDay = (ms) => new Date(ms).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   const pad = (n) => String(n).padStart(2, '0');
@@ -30,13 +37,13 @@ window.SR = window.SR || {};
     return {
       responsive: true, maintainAspectRatio: false, animation: false, parsing: false, normalized: true,
       interaction: { mode: 'nearest', axis: 'x', intersect: false },
-      plugins: { legend: { labels: { color: text, boxWidth: 12 } },
+      plugins: { legend: { labels: { color: text } },
         tooltip: { callbacks: { title: (items) => items.length ? new Date(items[0].parsed.x).toLocaleString() : '' } } },
       scales: {
         x: { type: 'linear', min: win && win[0], max: win && win[1], grid: { color: grid },
           ticks: { color: text, maxTicksLimit: 8, callback(v) { return (this.max - this.min) > 20 * 3600e3 ? fmtDay(v) : fmtTime(v); } } },
         // fixed width: the charts are stacked and must share the same time axis
-        y: { beginAtZero: true, afterFit(s) { s.width = 70; }, ticks: { color: text }, grid: { color: grid }, title: { display: !!yTitle, text: yTitle, color: text } },
+        y: { beginAtZero: true, afterFit(s) { s.width = 70 * ui(); }, ticks: { color: text }, grid: { color: grid }, title: { display: !!yTitle, text: yTitle, color: text } },
       },
     };
   }
@@ -48,9 +55,9 @@ window.SR = window.SR || {};
       if (!a || y < a.top || y > a.bottom) return;
       const ctx = chart.ctx;
       ctx.save();
-      ctx.strokeStyle = ctx.fillStyle = css('--err'); ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = ctx.fillStyle = css('--err'); ctx.lineWidth = 2 * ui(); ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke();
-      ctx.font = '12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      ctx.font = `${12 * ui()}px sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
       ctx.fillText(`${SR.t('Limit')} ${fmtNum(limit)} ms`, a.right - 4, y - 4);
       ctx.restore();
     },
@@ -68,7 +75,7 @@ window.SR = window.SR || {};
   });
   const xy = (pts) => pts.map(([x, y]) => ({ x, y }));
   const line = (label, pts, color, extra = {}) => ({ label, data: xy(pts), borderColor: color, backgroundColor: color + '33',
-    borderWidth: 2, pointRadius: 0, tension: 0.25, ...extra });
+    borderWidth: 2 * ui(), pointRadius: 0, tension: 0.25, ...extra });
 
   class Live {
     constructor(root) {
@@ -261,7 +268,7 @@ window.SR = window.SR || {};
       const rtOptions = baseOptions('ms', win);
       if (this.limit) rtOptions.scales.y.suggestedMax = this.limit * 1.1;   // the limit is always in sight
       this.chart('rt', { type: 'line', options: rtOptions,
-        data: { datasets: [line('95th percentile', d.p95, rt, { borderWidth: 3 }), line('Average', d.avg, tp, { borderDash: [6, 3] })] } });
+        data: { datasets: [line('95th percentile', d.p95, rt, { borderWidth: 3 * ui() }), line('Average', d.avg, tp, { borderDash: [6, 3] })] } });
 
       const codes = d.codes.length ? d.codes : [{ code: 'no data', count: 1 }];
       const ERR = [PALETTE[1], PALETTE[3], PALETTE[4], PALETTE[5], PALETTE[6], PALETTE[8], PALETTE[7], PALETTE[0]];
@@ -270,7 +277,7 @@ window.SR = window.SR || {};
       const pieCfg = { type: 'doughnut', data: { labels: codes.map((c) => `${c.code} (${fmtNum(c.count)})`),
         datasets: [{ data: codes.map((c) => c.count), backgroundColor: d.codes.length ? colors : [css('--border')], borderColor: css('--panel'), borderWidth: 2 }] },
         options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '55%',
-          plugins: { legend: { position: 'right', labels: { color: css('--muted'), boxWidth: 12 } } } } };
+          plugins: { legend: { position: 'right', labels: { color: css('--muted') } } } } };
       this.chart('codes', pieCfg);
 
       const txSets = Object.entries(d.p95_by_tx).map(([name, pts], i) => line(name, pts, PALETTE[i % PALETTE.length]));
@@ -359,7 +366,7 @@ window.SR = window.SR || {};
     ['cmp-tx', 'cmp-delta', 'cmp-trend'].forEach((id) => Chart.getChart(id)?.destroy());   // drawn again with another theme
     const short = (r) => r.replace(/^(Run|Ejecucion)_/, '').slice(0, 13);
     const axes = { x: { ticks: { color: muted }, grid: { color: grid } }, y: { beginAtZero: true, ticks: { color: muted }, grid: { color: grid } } };
-    const base = { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: muted, boxWidth: 12 } } } };
+    const base = { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { labels: { color: muted } } } };
     const tx = d.rows.filter((r) => r.name !== 'Total');
     const names = tx.map((r) => r.name);
     // metric per transaction, one bar series per run

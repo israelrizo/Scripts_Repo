@@ -20,7 +20,7 @@
 
 {% if error %}
 <div class="flash error">AWS: {{ error }}
-  {% if auth_error and can('operator') %}<form method="post" action="{{ url_for('servers_action') }}" style="display:inline;margin-left:10px">{{ csrf() }}<input type="hidden" name="action" value="sso"><button class="btn sm primary">AWS SSO login</button></form>{% endif %}
+  {% if auth_error and can('operator') %}<form method="post" action="{{ url_for('servers_action') }}" style="display:inline;margin-left:.625rem">{{ csrf() }}<input type="hidden" name="action" value="sso"><button class="btn sm primary">AWS SSO login</button></form>{% endif %}
   {% if can('admin') %}<a class="btn sm" href="{{ url_for('admin_settings', _anchor='aws') }}">AWS settings</a>{% endif %}
 </div>
 {% endif %}
@@ -41,7 +41,7 @@
     <div class="stats"><div><b>{{ i.private_ip or '—' }}</b>private IP</div><div><b>{{ i.type or '—' }}</b>type</div></div>
     <div class="last">{{ i.name or 'no Name tag' }}</div>
     {% if can('operator') and i.state != 'not-found' %}
-    <div class="actions" style="justify-content:flex-start;margin-top:8px">
+    <div class="actions" style="justify-content:flex-start;margin-top:.5rem">
       {% if i.state == 'stopped' %}{{ action('start_one', '▶ Start', 'sm primary', '', i.id) }}
       {% elif i.state in ('running', 'pending') %}{{ action('stop_one', '■ Stop', 'sm', 'Stop ' ~ i.role ~ ' (' ~ i.id ~ ') now?', i.id) }}{% endif %}
     </div>

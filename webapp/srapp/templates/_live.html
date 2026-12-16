@@ -1,6 +1,6 @@
 {# Live metrics block. Needs: db, app, start (ms|None), end (ms|None), live (bool) #}
 <div class="live" data-db="{{ db }}" data-app="{{ app }}" data-from="{{ start or '' }}" data-to="{{ end or '' }}" data-live="{{ 1 if live else 0 }}" data-url-sync="{{ 1 if url_sync else 0 }}" data-limit="{{ limit or '' }}">
-  <div class="status-strip" style="margin-bottom:12px">
+  <div class="status-strip" style="margin-bottom:.75rem">
     <span class="badge" data-role="state">loading…</span>
     <span class="muted" data-role="window"></span>
     <button type="button" class="btn sm" data-role="zoom-out" title="Double-click a chart does the same">⊖ Zoom out</button>

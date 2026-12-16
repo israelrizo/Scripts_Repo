@@ -24,7 +24,7 @@
       <p class="muted">1. Scan with Google Authenticator, Microsoft Authenticator or Authy. 2. Type the code it shows.</p>
       <div class="row" style="align-items:center">
         <div class="qr">{{ qr }}</div>
-        <div style="flex:1 1 200px">
+        <div style="flex:1 1 12.5rem">
           <p class="hint">Can't scan? Enter this key manually:</p>
           <p class="mono" style="word-break:break-all">{{ setup }}</p>
           <form method="post">{{ csrf() }}<input type="hidden" name="action" value="2fa_confirm">
@@ -55,6 +55,8 @@
     <p class="hint">Saved in this browser, for every page.</p>
     <p class="field"><b>Colour mode</b></p>{% include "_mode.html" %}
     <p class="field mt"><b>Theme</b></p>{% include "_themes.html" %}
+    <p class="field mt"><b>Interface size</b></p>{% include "_size.html" %}
+    <p class="hint">Auto grows with the window: use it on large or 4K monitors. Choose a percentage to fix it.</p>
   </div>
 
   <form class="panel" method="post">

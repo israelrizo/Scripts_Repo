@@ -36,7 +36,7 @@
 {# ============================== TAGS ============================== #}
 {% if tab == 'tags' %}
 <div class="panel">
-  <div class="page-head" style="margin-bottom:10px"><h2 style="margin:0">Tags in <code>run_by_tag.sh</code></h2>
+  <div class="page-head" style="margin-bottom:.625rem"><h2 style="margin:0">Tags in <code>run_by_tag.sh</code></h2>
   {% if can('operator') %}<button class="btn" data-open-dialog="dlg-tag">＋ Register tag</button>{% endif %}</div>
   {% if unshared %}
   <form method="post" action="{{ url_for('share_tags', name=name) }}" class="flash warn">{{ csrf() }}
@@ -102,7 +102,7 @@
       <p class="hint" id="run-autooff" data-url="{{ url_for('api_servers') }}"></p>
       {% endif %}
       {% if slaves and aws_mode %}
-      <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:4px">Slaves <span class="muted" style="font-weight:400">· none = Master only</span></legend>
+      <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;margin-bottom:.25rem">Slaves <span class="muted" style="font-weight:400">· none = Master only</span></legend>
         {% for s in slaves %}<label class="check"><input type="checkbox" name="slave" value="{{ s }}"> Slave {{ loop.index }} <span class="mono muted">{{ s }}</span></label>{% endfor %}
       </fieldset>
       <p class="hint">Only the Master and the chosen Slaves are started. Each slave runs the full thread count of the plan: total load = threads × slaves.</p>
@@ -117,7 +117,7 @@
   </form>
 </dialog>
 
-<dialog id="dlg-servers" style="width:min(900px, calc(100vw - 32px))">
+<dialog id="dlg-servers" style="width:min(56.25rem, calc(100vw - 2rem))">
   <div class="dlg-head">Servers used by <code id="srv-tag"></code></div>
   <div class="dlg-body">
     <div class="row" style="align-items:flex-end">
@@ -135,7 +135,7 @@
 </dialog>
 <script id="servers-url" type="application/json">{{ url_for('servers', name=name)|tojson }}</script>
 {% if nr_enabled %}
-<dialog id="dlg-nr" style="width:min(820px, calc(100vw - 32px))">
+<dialog id="dlg-nr" style="width:min(51.25rem, calc(100vw - 2rem))">
   <form method="post" action="{{ url_for('newrelic_pin', name=name) }}">
     {{ csrf() }}
     <div class="dlg-head">New Relic services behind <code id="nr-tag"></code></div>
@@ -205,7 +205,7 @@
       <tbody>
       {% for f in folder_info %}
         <tr>
-          <td class="mono" style="padding-left:{{ 8 + f.depth * 18 }}px">{{ '└ ' if f.depth }}{{ f.name }}
+          <td class="mono" style="padding-left:{{ 0.5 + f.depth * 1.125 }}rem">{{ '└ ' if f.depth }}{{ f.name }}
             {% if f.jmx %}<span class="chip">{{ f.jmx }} jmx</span>{% endif %}{% if f.files %}<span class="chip">{{ f.files }} files</span>{% endif %}</td>
           {% if can('operator') %}
           <td class="right"><div class="actions">
@@ -274,8 +274,8 @@
   {{ csrf() }}<input type="hidden" name="kind" value="data">
   <h2>Upload data files to <code>data/</code></h2>
   <div class="row">
-    <div class="field" style="flex:3 1 300px"><input type="file" name="files" multiple required></div>
-    <div class="field" style="flex:1 1 200px">
+    <div class="field" style="flex:3 1 18.75rem"><input type="file" name="files" multiple required></div>
+    <div class="field" style="flex:1 1 12.5rem">
       <label class="check"><input type="checkbox" name="overwrite" value="1"> Overwrite existing</label>
       <button class="btn primary mt">Upload</button>
     </div>
@@ -302,7 +302,7 @@
 {# ============================== REPORTS ============================== #}
 {% if tab == 'results' %}
 <form class="panel" method="get" action="{{ url_for('compare', name=name) }}">
-  <div class="page-head" style="margin-bottom:10px">
+  <div class="page-head" style="margin-bottom:.625rem">
     <h2 style="margin:0">Execution reports <span class="muted" style="font-weight:400">· <code>results/Run_*</code></span></h2>
     <div class="actions">{% if aws_mode %}<button type="button" class="btn" id="remote-results-btn" data-url="{{ url_for('remote_results', name=name) }}">⇣ Fetch from Master</button>{% endif %}
     <button class="btn primary">Compare selected</button></div>
@@ -333,7 +333,7 @@
 {% endif %}
 
 {% if tab == 'results' and aws_mode %}
-<dialog id="dlg-remote" style="width:min(760px, calc(100vw - 32px))">
+<dialog id="dlg-remote" style="width:min(47.5rem, calc(100vw - 2rem))">
   <div class="dlg-head">Reports stored on the Master</div>
   <div class="dlg-body">
     <p class="hint">Runs launched by other engineers (or whose download failed) stay on the Master. Fetching copies the report to this computer.</p>
@@ -358,7 +358,7 @@
 {# ============================== QUALITY ============================== #}
 {% if tab == 'quality' %}
 <div class="panel">
-  <div class="page-head" style="margin-bottom:8px">
+  <div class="page-head" style="margin-bottom:.5rem">
     <h2 style="margin:0">Script quality <span class="muted" style="font-weight:400">· Guía de scripting R01–R20</span></h2>
     <div class="actions"><a class="btn" href="{{ url_for('quality_markdown', name=name) }}">⬇ Feedback (.md)</a></div>
   </div>
@@ -373,7 +373,7 @@
   <details class="q-item">
     <summary><span class="grade grade-{{ r.grade }}" aria-label="Grade {{ r.grade }}">{{ r.grade }}</span>
       <b class="mono">{{ r.script }}</b> <span class="muted">· {{ r.score }}/100 · {{ r.counts.error }} errors · {{ r.counts.warn }} warnings · {{ r.counts.info }} suggestions</span></summary>
-    {% if can('operator') %}<form method="post" action="{{ url_for('open_in_jmeter', name=name) }}" style="margin:8px 0">{{ csrf() }}<input type="hidden" name="script" value="{{ r.script }}"><button class="btn sm">✎ Open in JMeter to fix</button></form>{% endif %}
+    {% if can('operator') %}<form method="post" action="{{ url_for('open_in_jmeter', name=name) }}" style="margin:.5rem 0">{{ csrf() }}<input type="hidden" name="script" value="{{ r.script }}"><button class="btn sm">✎ Open in JMeter to fix</button></form>{% endif %}
     <ul class="q-list">
     {% for f in r.findings %}
       <li class="sev-{{ f.severity }}"><b>{{ {'error':'Error','warn':'Advertencia','info':'Sugerencia'}[f.severity] }} {{ f.rule }} · {{ f.title }}</b>{% if f.detail %} — {{ f.detail }}{% endif %}<br><span class="hint">➜ {{ f.fix }}</span></li>
@@ -389,7 +389,7 @@
 {% if tab == 'settings' %}
 <form method="post" action="{{ url_for('project_criteria', name=name) }}" class="panel" id="criteria">
   {{ csrf() }}
-  <div class="page-head" style="margin-bottom:6px"><h2 style="margin:0">Acceptance criteria &amp; report data</h2>
+  <div class="page-head" style="margin-bottom:.375rem"><h2 style="margin:0">Acceptance criteria &amp; report data</h2>
     <span class="muted">{% if crit_info.by %}{{ 'Shared' if not crit_info.pending else 'Saved here, not shared yet' }} · last change by {{ crit_info.by }} on {{ crit_info.at }}{% elif crit %}On this computer only (shared on the next sync){% else %}Not defined yet{% endif %}</span></div>
   <p class="hint">Used for the SATISFACTORIA / INSATISFACTORIA verdict (e-mail, Chat, Jira bug, Confluence report). Shared with the team through the Master{{ '' if aws_mode else ' (AWS mode only)' }}, so whoever picks up this project gets the same criteria. Empty = not evaluated.</p>
   {% from "_macros.html" import crit_preset_select %}
@@ -484,7 +484,7 @@
 </div>
 {% endif %}
 <div class="panel mt">
-  <div class="page-head" style="margin-bottom:8px"><h2 style="margin:0">1-click shift-left</h2>
+  <div class="page-head" style="margin-bottom:.5rem"><h2 style="margin:0">1-click shift-left</h2>
     <div class="actions">
       <button class="btn" id="sl-preview" data-url="{{ url_for('shiftleft_files', name=name) }}">Preview files</button>
       {% if can('operator') %}<form method="post" action="{{ url_for('shiftleft_pr', name=name) }}" data-confirm="Open a pull request in {{ ps.bitbucket_repo or 'the repository' }} adding the performance gate?">{{ csrf() }}<button class="btn primary" {{ 'disabled' if not (ps.bitbucket_repo and ps.shiftleft.tag) }}>⇪ Open PR in Bitbucket</button></form>{% endif %}

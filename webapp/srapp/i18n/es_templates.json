@@ -975,5 +975,10 @@
 "Integrations": "Integraciones",
 "Choose one to configure it.": "Elige una para configurarla.",
 "configured": "configurada",
-"not configured": "sin configurar"
+"not configured": "sin configurar",
+"Interface size": "Tamaño de la interfaz",
+"Theme and size": "Tema y tamaño",
+"Follows the size of the window": "Sigue el tamaño de la ventana",
+"Auto": "Auto",
+"Auto grows with the window: use it on large or 4K monitors. Choose a percentage to fix it.": "Auto crece con la ventana: úsalo en monitores grandes o 4K. Elige un porcentaje para dejarlo fijo."
 }
