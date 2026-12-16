@@ -14,6 +14,7 @@
   <div class="actions"><button type="button" class="btn" data-copy="{{ watch_url(run.id) }}" title="Live console, InfluxDB and New Relic for any engineer of the team">{{ icon('link') }} Copy live link</button><a class="btn" href="{{ url_for('runs', scope='team') }}">← Team executions</a></div>
 </div>
 
+{% if run.auto_stop %}<div class="flash error"><b>Stopped by itself, over the limit:</b> {{ tr(run.auto_stop) }}</div>{% endif %}
 <div class="panel">
   <h3>Console</h3>
   <div class="console" id="console" role="log" aria-live="off" aria-label="Execution console" tabindex="0" data-run="{{ run.id }}"></div>

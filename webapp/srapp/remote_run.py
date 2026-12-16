@@ -12,6 +12,9 @@ Pipeline of a test run:
   7. finish    notifications, optional stop of the servers
 Server maintenance jobs (start / stop / sync / health / SSO login) run as "ops" with the same console page.
 """
+import base64
+import gzip
+import json
 import os
 import re
 import shlex
@@ -243,7 +246,7 @@ $S nohup bash -c 'bash run_by_tag.sh "$0"; echo $? > "$1"' {q(meta['tag'])} "$J/
 PID=$!
 echo "$PID {q(meta.get('email') or meta['user'])} {q(meta['tag'])} $RUN $P $DIST" > "$J/active.d/$P"
 echo "@@STARTED@@ $PID $REAL"
-"""
+{_guard_start(run_id, meta, root + '/' + proj)}"""
     rc, out, err = aws.run(master, script, timeout=90)
     busy = re.search(r"@@BUSYPROJ@@ (\S+) (\S+) (\S+)", out)
     if busy:
@@ -266,8 +269,36 @@ echo "@@STARTED@@ $PID $REAL"
         raise Abort(f"launch failed (exit {rc}): {(out + err).strip()[-300:]}")
     L(f"launched on the Master: pid {m.group(1)} · {m.group(2)}"
       + (f" · -R {','.join(ips)}" if ips else " · Master only"))
+    if meta.get("guard"):
+        if "@@GUARD@@" in out:
+            L("automatic stop: on · " + guard_text(meta["guard"]))
+        else:
+            L("WARNING automatic stop: it could not be started on the Master (python3 is needed); this test will not stop by itself")
+            runner.update(run_id, guard_state={"state": "error", "problem": "python3 was not found on the Master"})
     _append(run_id, "#" * 60 + "\n")
     return int(m.group(1))
+
+
+def guard_text(rule):
+    """The rule in words: 'p95 > 900 ms or errors > 5 % during 60 s (after 60 s of warm-up)'."""
+    limits = [f"p95 > {rule['p95']:g} ms"] if rule.get("p95") else []
+    limits += [f"errors > {rule['err']:g} %"] if rule.get("err") else []
+    return f"{' or '.join(limits)} during {rule['sustain']} s (after {rule['grace']} s of warm-up)"
+
+
+def _guard_start(run_id, meta, pdir):
+    """Shell lines that leave guard.py watching the test on the Master ("" when the run has no automatic stop)."""
+    if not meta.get("guard"):
+        return ""
+    code = base64.b64encode(gzip.compress((Path(__file__).parent / "guard.py").read_bytes())).decode()
+    args = json.dumps(dict(meta["guard"], dir=pdir, state=f"{_jdir()}/runs/{run_id}.guard",
+                           stop=_shutdown_script("@PID@")))   # the pid is known only there: guard.py puts it in
+    return f"""G="$J/runs/$RUN.guard.py"
+if command -v python3 >/dev/null 2>&1 && printf %s {code} | base64 -d | gunzip > "$G"; then
+  $S nohup python3 "$G" {q(args)} "$PID" > /dev/null 2> "$J/runs/$RUN.guard.err" < /dev/null 9>&- &
+  echo "@@GUARD@@"
+fi
+"""
 
 
 # --------------------------------------------------------------------------- monitor
@@ -314,7 +345,8 @@ def _monitor(run_id):
         script = (f'L={q(j)}/runs/{q(run_id)}.log; S=$(stat -c %s "$L" 2>/dev/null || stat -f %z "$L" 2>/dev/null || echo 0)\n'
                   f'tail -c +{off + 1} "$L" 2>/dev/null | head -c {CHUNK}\n'
                   f'A=up; [ {pid} -gt 0 ] && ! kill -0 {pid} 2>/dev/null && A=down\n'
-                  f'printf "\\n@@META@@ %s %s %s\\n" "$S" "$(cat {q(j)}/runs/{q(run_id)}.rc 2>/dev/null || echo -)" "$A"\n')
+                  f'G=$(base64 < {q(j)}/runs/{q(run_id)}.guard 2>/dev/null | tr -d "\\n")\n'
+                  f'printf "\\n@@META@@ %s %s %s %s\\n" "$S" "$(cat {q(j)}/runs/{q(run_id)}.rc 2>/dev/null || echo -)" "$A" "${{G:--}}"\n')
         try:
             rc, out, err = aws.run(master, script, timeout=60)
             fails = 0
@@ -348,7 +380,7 @@ def _monitor(run_id):
                 return
             time.sleep(6)
             continue
-        m = re.search(r"\n@@META@@ (\d+) (\S+)(?: (up|down))?\s*$", out)
+        m = re.search(r"\n@@META@@ (\d+) (\S+)(?: (up|down))?(?: (\S+))?\s*$", out)
         if not m:
             time.sleep(POLL_SECONDS)
             continue
@@ -360,6 +392,8 @@ def _monitor(run_id):
         new_off = off + consumed
         if new_off != off:
             runner.update(run_id, remote_offset=new_off)
+        if meta.get("guard"):
+            _guard_seen(run_id, meta, m.group(4), L)
         if rcval != "-" and new_off >= size:
             finish(run_id, int(rcval) if rcval.lstrip("-").isdigit() else 1)
             return
@@ -372,6 +406,27 @@ def _monitor(run_id):
         if new_off < size:
             continue  # more output waiting
         time.sleep(POLL_SECONDS)
+
+
+def _guard_seen(run_id, meta, token, L):
+    """Keep what the guard wrote on the Master and say in the console when it changes."""
+    try:
+        g = json.loads(base64.b64decode(token or "-", validate=True).decode())
+    except ValueError:
+        return
+    old = meta.get("guard_state") or {}
+    if g == old:
+        return
+    runner.update(run_id, guard_state=g)
+    if g.get("state") != old.get("state"):
+        if g.get("state") == "over":
+            L(f"automatic stop: over the limit ({g.get('reason')}); it stops if this lasts {meta['guard']['sustain']} s")
+        elif g.get("state") == "ok" and old.get("state") == "over":
+            L("automatic stop: back under the limit")
+        elif g.get("state") == "stopped":
+            L(f"AUTOMATIC STOP: {g.get('reason')} during {g.get('over_s')} s. JMeter is finishing and writing the report")
+    if g.get("problem") and g.get("problem") != old.get("problem"):
+        L(f"WARNING automatic stop: {g['problem']}")
 
 
 def finish(run_id, rc):
@@ -393,6 +448,10 @@ def finish(run_id, rc):
         if m:
             result_dir = Path(m.group(1)).name
     updates = {"returncode": rc}
+    g = meta.get("guard_state") or {}
+    if g.get("state") == "stopped":   # JMeter ended in order (exit 0), but not because the test was complete
+        status = "stopped"
+        updates["auto_stop"] = f"{g.get('reason')} during {g.get('over_s')} s"
     if result_dir and projects.is_result_name(result_dir) and aws.safe_name(result_dir):
         try:
             collect(meta["project"], result_dir, L, run_id)
@@ -495,6 +554,20 @@ tar -czf {q(outbox)}/{q(result_dir)}.tar.gz $EX {q(result_dir)} && echo "@@TAR@@
             pass
 
 
+def _shutdown_script(pid):
+    """Orderly stop. Several tests may run on the Master: send Shutdown only to the UDP port of THIS run's JMeter
+    (4445…4455). Prints @@SENT@@, @@GONE@@ or @@NOPORT@@."""
+    return f"""
+kill -0 {pid} 2>/dev/null || {{ echo "@@GONE@@"; exit 0; }}
+d() {{ echo "$1"; for c in $(pgrep -P "$1" 2>/dev/null); do d "$c"; done; }}
+PIDS=$(d {pid} | tr '\\n' '|' | sed 's/|$//')
+[ -n "$PIDS" ] || {{ echo "@@GONE@@"; exit 0; }}
+PORTS=$(ss -Hulnp 2>/dev/null | grep -E "pid=($PIDS)," | grep -oE ':(444[5-9]|445[0-5]) ' | tr -d ': ' | sort -u)
+[ -n "$PORTS" ] || {{ echo "@@NOPORT@@"; exit 0; }}
+for p in $PORTS; do echo -n "Shutdown" > /dev/udp/127.0.0.1/$p && echo "@@SENT@@ $p"; done
+"""
+
+
 def stop(meta, force=False):
     master = aws.cfg()["master"]
     pid = meta.get("remote_pid")
@@ -506,16 +579,7 @@ def stop(meta, force=False):
                   f'echo 143 > {q(_jdir())}/runs/{q(meta["id"])}.rc\n')
         aws.run(master, script, timeout=60)
         return "Kill sent to the Master (no HTML report will be generated)."
-    # Several tests may run on the Master: send Shutdown only to the UDP port of THIS run's JMeter (4445…4455).
-    script = f"""
-kill -0 {int(pid)} 2>/dev/null || {{ echo "@@GONE@@"; exit 0; }}
-d() {{ echo "$1"; for c in $(pgrep -P "$1" 2>/dev/null); do d "$c"; done; }}
-PIDS=$(d {int(pid)} | tr '\\n' '|' | sed 's/|$//')
-[ -n "$PIDS" ] || {{ echo "@@GONE@@"; exit 0; }}
-PORTS=$(ss -Hulnp 2>/dev/null | grep -E "pid=($PIDS)," | grep -oE ':(444[5-9]|445[0-5]) ' | tr -d ': ' | sort -u)
-[ -n "$PORTS" ] || {{ echo "@@NOPORT@@"; exit 0; }}
-for p in $PORTS; do echo -n "Shutdown" > /dev/udp/127.0.0.1/$p && echo "@@SENT@@ $p"; done
-"""
+    script = _shutdown_script(int(pid))
     rc, out, _ = aws.run(master, script, timeout=60)
     if "@@GONE@@" in out:
         return "The test already ended on the Master."

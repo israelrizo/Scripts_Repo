@@ -980,5 +980,16 @@
 "Theme and size": "Tema y tamaño",
 "Follows the size of the window": "Sigue el tamaño de la ventana",
 "Auto": "Auto",
-"Auto grows with the window: use it on large or 4K monitors. Choose a percentage to fix it.": "Auto crece con la ventana: úsalo en monitores grandes o 4K. Elige un porcentaje para dejarlo fijo."
+"Auto grows with the window: use it on large or 4K monitors. Choose a percentage to fix it.": "Auto crece con la ventana: úsalo en monitores grandes o 4K. Elige un porcentaje para dejarlo fijo.",
+"Automatic stop": "Parada automática",
+"Stop a test by itself when it goes over the limit for a while": "Detener sola una prueba cuando rebase el límite por un tiempo",
+"It is watched on the Master, also with this computer asleep, and JMeter still writes its report. Each run can turn it off: do it for stress tests.": "Se vigila en el Master, aunque este equipo esté suspendido, y JMeter de todos modos genera su reporte. En cada ejecución se puede apagar: hazlo en las pruebas de estrés.",
+"95th percentile over (ms)": "Percentil 95 mayor a (ms)",
+"Errors over (%)": "Errores mayores a (%)",
+"During (s)": "Durante (s)",
+"Ignore the first (s)": "Ignorar los primeros (s)",
+"Empty limits are the acceptance criteria above.": "Los límites vacíos usan los criterios de aceptación de arriba.",
+"Stop by itself over the limit": "Detener sola si rebasa el límite",
+"Stopped by itself, over the limit:": "Se detuvo sola por rebasar el límite:",
+"errors": "errores"
 }

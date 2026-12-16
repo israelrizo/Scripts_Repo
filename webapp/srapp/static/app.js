@@ -105,6 +105,16 @@ window.SR = window.SR || {};
         }
         offset = d.offset;
         statusEl.textContent = SR.t(d.status); statusEl.className = 'badge ' + d.status;
+        const gt = document.getElementById('guard-text'), g = d.guard;
+        if (gt && g && g.state) {
+          const gb = document.getElementById('guard-badge');
+          gb.className = 'badge ' + ({ ok: 'up', over: 'failed', stopped: 'failed', error: 'stopped' }[g.state] || '');
+          const now = g.p95 === undefined ? '' : `p95 ${g.p95.toLocaleString()} ms · ${SR.t('errors')} ${g.err} %`;
+          if (g.state === 'error') gt.textContent = SR.t('It is not being watched: {0}', g.problem || '');
+          else if (g.state === 'stopped') gt.textContent = SR.t('Over the limit: JMeter is finishing and writing the report.');
+          else if (g.state === 'over') gt.textContent = `${SR.t('Over the limit for {0} s', g.over_s)} · ${now}`;
+          else if (now) gt.textContent = `${gt.dataset.rule} · ${SR.t('now')}: ${now}`;
+        }
         if (d.started) document.getElementById('run-elapsed').textContent = fmtElapsed(((d.ended || Date.now() / 1000) - d.started));
         if (!['running', 'starting', 'stopping'].includes(d.status)) {
           done = true;

@@ -102,6 +102,31 @@ def load_defaults(project):
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+STOP_KEYS = ("stop_on", "stop_p95", "stop_err", "stop_sustain", "stop_grace")
+
+
+def stop_rule(project):
+    """When a test of this project must stop by itself: {on, p95, err, sustain, grace}, or None without any limit.
+    Empty limits are those of the acceptance criteria. `on` is the default of the project; each run can change it."""
+    d = load_defaults(project)
+
+    def num(*keys):
+        for k in keys:
+            try:
+                v = float(str(d.get(k) or "").replace(",", ""))
+            except ValueError:
+                continue
+            if v > 0:
+                return v
+        return None
+    p95, err = num("stop_p95", "crit_p95"), num("stop_err", "crit_err")
+    if not p95 and not err:
+        return None
+    grace = str(d.get("stop_grace") or "").strip()
+    return {"on": bool(d.get("stop_on")), "p95": p95, "err": err, "sustain": int(num("stop_sustain") or 60),
+            "grace": int(float(grace)) if re.match(r"^\d+(\.\d+)?$", grace) else 60}
+
+
 def p95_limit(project):
     """The 95th percentile (ms) the project accepts, for the limit line of the live charts; None when it has none."""
     try:
@@ -112,6 +137,8 @@ def p95_limit(project):
 
 def save_defaults(project, fields):
     data = {k: fields.get(k, "") for k in DEFAULT_KEYS}
+    cur = load_defaults(project)   # the report form and older versions do not know the automatic stop: keep it
+    data.update({k: fields[k] if k in fields else cur.get(k, "") for k in STOP_KEYS})
     _defaults_path(project).write_text(json.dumps(data, indent=2, ensure_ascii=False))
 
 

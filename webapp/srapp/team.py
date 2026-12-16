@@ -32,7 +32,7 @@ BATCH = 20                # records per SSM command (gzip + base64 must stay und
 _lock = threading.Lock()
 
 REC_KEYS = ("id", "project", "tag", "script", "props", "distributed", "status", "created", "started", "ended",
-            "returncode", "result_dir", "result_remote_only", "jira", "notes", "error")
+            "returncode", "result_dir", "result_remote_only", "jira", "notes", "error", "auto_stop")
 
 
 class TeamError(RuntimeError):
@@ -679,7 +679,7 @@ def save_profile(project, fields, by=""):
     """Acceptance criteria editor: save the project's report defaults here and share them."""
     from . import report
     cur = report.load_defaults(project)
-    cur.update({k: (fields.get(k) or "").strip() for k in report.DEFAULT_KEYS if k in fields})
+    cur.update({k: (fields.get(k) or "").strip() for k in report.DEFAULT_KEYS + report.STOP_KEYS if k in fields})
     report.save_defaults(project, cur)
     return profile_changed(project, "report_defaults", by, wait=True)
 

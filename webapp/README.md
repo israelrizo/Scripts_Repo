@@ -82,6 +82,13 @@ calls the real JMeter and appends the UI overrides, `-Jdata_dir=<project>/data`,
 **Local mode** (*Settings → AWS* disabled): the same, executed on the machine where the app runs (legacy setup with
 the app installed on the Master).
 
+## Automatic stop
+
+Project → Settings → Acceptance criteria → *Automatic stop* (AWS mode). `srapp/guard.py` runs on the Master next to the
+test, reads the `.jtl` as JMeter writes it and, when the p95 or the errors of the last 30 s stay over the limit for the
+chosen time, asks JMeter for an orderly shutdown: the report is generated and the run ends as *stopped* with the reason.
+It needs `python3` on the Master. The run dialog can turn it off for one run (stress tests).
+
 ## Layout
 
 ```text

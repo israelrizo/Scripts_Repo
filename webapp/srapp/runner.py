@@ -230,8 +230,10 @@ def _team_tag(project, tag, t):
 
 
 def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", notes="",
-                  extra_emails=None, notify=True, source="web", auto_start=True, stop_after=False, slaves=None):
-    """slaves (AWS mode): the Slave instance ids to use; None = every configured Slave when distributed."""
+                  extra_emails=None, notify=True, source="web", auto_start=True, stop_after=False, slaves=None,
+                  auto_stop=None):
+    """auto_stop (AWS mode): stop by itself when it goes over the limits; None = what the project says.
+    slaves (AWS mode): the Slave instance ids to use; None = every configured Slave when distributed."""
     base = projects.project_dir(project)
     t = projects.get_tag(project, tag)
     if not t or not t["exists"]:
@@ -244,7 +246,7 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
     from . import settings
     if settings.aws_mode():
         return _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                             auto_start, stop_after, slaves)
+                             auto_start, stop_after, slaves, auto_stop)
     if os.name == "nt":
         raise projects.ProjectError("Local mode runs JMeter on this machine and needs Linux/macOS. "
                                     "Enable Settings → AWS to run on the load generators.")
@@ -268,7 +270,7 @@ def start_tag_run(project, tag, user, props_raw="", distributed=False, jira="", 
 
 
 def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_emails, notify, source,
-                  auto_start, stop_after, slaves=None):
+                  auto_start, stop_after, slaves=None, auto_stop=None):
     """AWS mode: validate locally, then hand over to the remote pipeline thread."""
     from . import aws, gitops, remote_run
     c = aws.cfg()
@@ -299,10 +301,15 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
             raise projects.ProjectError(f"This computer is on branch {branch} but the servers use {c['branch']} "
                                         "(Settings → AWS)")
     max_runs = int(c.get("max_runs") or 3)
+    from . import report
+    rule = report.stop_rule(project)
+    if auto_stop and not rule:
+        raise projects.ProjectError("The automatic stop needs a limit (project → Settings → Acceptance criteria)")
+    guard = {k: v for k, v in rule.items() if k != "on"} if rule and (rule["on"] if auto_stop is None else auto_stop) else None
     try:
         with repolock.hold(5):   # a pull either sees this run as starting (and refuses) or ends before it is created
             meta = _register_remote(project, tag, t, user, props, distributed, chosen, jira, notes, extra_emails, notify,
-                                    source, auto_start, stop_after, c, branch, sha, changes, max_runs)
+                                    source, auto_start, stop_after, c, branch, sha, changes, max_runs, guard)
     except repolock.RepoBusy:
         raise BusyError("The test did not start: the scripts of this computer are being updated from the team's "
                         "repository. Try again in a minute.")
@@ -320,7 +327,7 @@ def _start_remote(project, tag, t, user, props, distributed, jira, notes, extra_
 
 
 def _register_remote(project, tag, t, user, props, distributed, chosen, jira, notes, extra_emails, notify, source,
-                     auto_start, stop_after, c, branch, sha, changes, max_runs):
+                     auto_start, stop_after, c, branch, sha, changes, max_runs, guard=None):
     """Create the run unless the project, the Slaves or this user's quota are busy."""
     with _lock:
         mine = [r for r in active_runs() if r["kind"] == "test"]
@@ -338,7 +345,7 @@ def _register_remote(project, tag, t, user, props, distributed, chosen, jira, no
                 "created": time.time(), "started": time.time(), "jira": jira, "notes": notes,
                 "extra_emails": list(extra_emails or []), "notify": bool(notify), "source": source,
                 "auto_start": bool(auto_start), "stop_after": bool(stop_after), "branch": branch, "sha": sha,
-                "local_changes": changes, "sync_method": c.get("sync_method") or "push"}
+                "guard": guard, "local_changes": changes, "sync_method": c.get("sync_method") or "push"}
         _save(meta)
     return meta
 

@@ -133,7 +133,7 @@ def _headers(resp):
 def _ctx():
     return {"me": g.get("user"), "can": can, "cfg": Config, "grafana_url": settings.get()["grafana"].get("url"),
             "grafana_link": settings.grafana_link, "crit_presets": rpt.CRITERIA_PRESETS, "app_version": version.info,
-            "watch_url": settings.watch_url, "p95_limit": rpt.p95_limit}
+            "watch_url": settings.watch_url, "p95_limit": rpt.p95_limit, "stop_rule": rpt.stop_rule}
 
 
 def can(role):
@@ -637,7 +637,8 @@ def run(name):
                                 jira=request.form.get("jira", ""), notes=request.form.get("notes", ""),
                                 extra_emails=extra, notify=bool(request.form.get("notify")),
                                 auto_start=bool(request.form.get("auto_start")),
-                                stop_after=bool(request.form.get("stop_after")), slaves=chosen)
+                                stop_after=bool(request.form.get("stop_after")), slaves=chosen,
+                                auto_stop=bool(request.form.get("auto_stop")) if request.form.get("auto_stop_asked") else None)
     return redirect(url_for("run_detail", run_id=meta["id"]))
 
 
@@ -766,7 +767,9 @@ def run_detail(run_id):
     if meta["kind"] == "test" and not meta.get("jira_bug") and meta.get("result_dir"):
         from . import bugs
         shared_bug = bugs.bug_for(meta["project"], meta["result_dir"])   # filed from another computer
-    return render_template("run.html", run=meta, targets=targets, verdict=verdict, shared_bug=shared_bug)
+    from . import remote_run
+    return render_template("run.html", run=meta, targets=targets, verdict=verdict, shared_bug=shared_bug,
+                           guard_text=remote_run.guard_text)
 
 
 @app.get("/api/runs/<run_id>/log")
@@ -777,7 +780,7 @@ def run_log(run_id):
         return jsonify(error="not found"), 404
     text, offset = runner.read_log(run_id, int(request.args.get("offset", 0)))
     return jsonify(text=text, offset=offset, status=meta["status"], result_dir=meta.get("result_dir"),
-                   started=meta.get("started"), ended=meta.get("ended"))
+                   started=meta.get("started"), ended=meta.get("ended"), guard=meta.get("guard_state"))
 
 
 @app.post("/runs/<run_id>/stop")
