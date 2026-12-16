@@ -105,9 +105,7 @@ def _merge_opts():
     """git -c options that merge run_by_tag.sh tag by tag (tagmerge.py) instead of line by line."""
     attrs = Config.INSTANCE_DIR / "git-attributes"
     attrs.parent.mkdir(parents=True, exist_ok=True)
-    # eol=lf: the scripts run on Linux, also when this computer's git turns line ends into Windows ones
-    attrs.write_text("*.sh text eol=lf\nJenkinsfile text eol=lf\nwebapp/bin/jmeter text eol=lf\n"
-                     "run_by_tag.sh merge=jmcctags\n", encoding="utf-8")
+    attrs.write_text("run_by_tag.sh merge=jmcctags\n", encoding="utf-8")
     driver = f'"{Path(sys.executable).as_posix()}" "{(Path(__file__).parent / "tagmerge.py").as_posix()}" %O %A %B'
     return ["-c", f"core.attributesFile={attrs.as_posix()}", "-c", "merge.jmcctags.name=JMeter tags",
             "-c", f"merge.jmcctags.driver={driver}", "-c", "rerere.enabled=false"]
@@ -180,7 +178,7 @@ def _pull():
             path = Config.REPO_ROOT / f
             if path.is_file():
                 late[f] = path.read_bytes()
-                _git(*opts, "checkout", "--quiet", "HEAD", "--", f)
+                _git("checkout", "--quiet", "HEAD", "--", f)
 
     def write_late():
         for f, data in late.items():
@@ -194,9 +192,9 @@ def _pull():
             try:
                 if _busy_state():
                     _git("rebase", "--abort", check=False)
-                _git(*opts, "reset", "--hard", "--quiet", start)
+                _git("reset", "--hard", "--quiet", start)
                 if edits:
-                    _git(*opts, "stash", "apply", "--quiet", "--index", edits)
+                    _git("stash", "apply", "--quiet", "--index", edits)
                 problem = None
                 break
             except (GitError, OSError, subprocess.TimeoutExpired) as exc:
@@ -218,12 +216,12 @@ def _pull():
         for f in same:
             (Config.REPO_ROOT / f).unlink()
         if edits:
-            _git(*opts, "reset", "--hard", "--quiet", "HEAD")
+            _git("reset", "--hard", "--quiet", "HEAD")
             clean = True
         if ahead:
             _git(*opts, *who, "rebase", "--quiet", up, timeout=180)
         else:
-            _git(*opts, "merge", "--ff-only", "--quiet", up, timeout=180)
+            _git("merge", "--ff-only", "--quiet", up, timeout=180)
         if edits:
             set_aside()
             clean = False
@@ -423,13 +421,13 @@ def _commit(paths, message, author_name, author_email):
     if missing:
         raise GitError("These tags would not work for the rest of the team, select their files too: "
                        + "; ".join(f"{t} needs {', '.join(f)}" for t, f in missing.items()))
-    _git(*_merge_opts(), "add", "-A", "--", *paths)
+    _git("add", "-A", "--", *paths)
     # keep shell scripts executable for the Linux servers, also when committed from Windows
     for p in paths:
         if p.endswith(".sh") and (Config.REPO_ROOT / p).is_file():
             _git("update-index", "--chmod=+x", "--", p, check=False)
     email = author_email or f"{author_name}@users.noreply.local"
-    _git(*_merge_opts(), "-c", f"user.name={author_name}", "-c", f"user.email={email}",
+    _git("-c", f"user.name={author_name}", "-c", f"user.email={email}",
          "commit", "-m", message, "--", *paths)
     return _git("rev-parse", "--short", "HEAD").strip()
 
