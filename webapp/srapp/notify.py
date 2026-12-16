@@ -14,7 +14,7 @@ from email.utils import formataddr, make_msgid
 
 from flask import render_template
 
-from . import atlassian, google, projects, runner, settings
+from . import atlassian, google, i18n, projects, runner, settings
 from . import report as rpt
 
 ME = "JMeter Control Center"
@@ -42,7 +42,7 @@ def run_summary(meta):
         "script": meta.get("script", ""), "status": meta.get("status"), "user": meta.get("email") or meta.get("user"),
         "started": _fmt_dt(meta.get("started")), "ended": _fmt_dt(meta.get("ended")), "duration": _duration(meta),
         "props": " ".join(meta.get("props") or []), "slaves": meta.get("remote_hosts") or [],
-        "jira": meta.get("jira") or "", "notes": meta.get("notes") or "",
+        "jira": meta.get("jira") or "", "notes": meta.get("notes") or "", "auto_stop": i18n.translate(meta.get("auto_stop") or "", "es"),
         "run_url": f"{base_url}/runs/{meta['id']}", "totals": None, "worst": [], "checks": [], "verdict": "",
         "report_url": "", "grafana_url": "", "confluence_url": "", "jira_url": "", "result_dir": meta.get("result_dir"),
         "newrelic": _nr_rows(meta.get("newrelic")),
@@ -231,6 +231,9 @@ def chat_payload(event, s):
                      f"Control Center): {s['watch_url']}")
         widgets.append({"decoratedText": {"topLabel": "Monitor en vivo · se abre en tu Control Center",
                                           "text": f"<a href=\"{s['watch_url']}\">{s['watch_url']}</a>", "wrapText": True}})
+    if event == "end" and s.get("auto_stop"):
+        lines.append(f"🛑 Se detuvo sola por rebasar el límite: {s['auto_stop']}")
+        widgets.append({"decoratedText": {"topLabel": "Parada automática", "text": s["auto_stop"], "wrapText": True}})
     t = s.get("totals")
     if event == "end" and t:
         kpi = (f"{t['samples']:,} peticiones · error {t['error_pct']} % · prom {t['avg'] or 0:.0f} ms · "

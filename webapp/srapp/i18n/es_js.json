@@ -40,5 +40,10 @@
 "Copy this link:": "Copia este enlace:",
 "The console stays on the Master and it cannot be read now: {0}": "La consola se queda en el Master y ahora no se puede leer: {0}",
 "Limit": "Límite",
-"{0}% of the limit": "{0}% del límite"
+"{0}% of the limit": "{0}% del límite",
+"errors": "errores",
+"now": "ahora",
+"It is not being watched: {0}": "No se está vigilando: {0}",
+"Over the limit: JMeter is finishing and writing the report.": "Rebasó el límite: JMeter está terminando y generando el reporte.",
+"Over the limit for {0} s": "Sobre el límite desde hace {0} s"
 }

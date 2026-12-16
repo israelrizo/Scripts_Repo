@@ -112,10 +112,18 @@ def project_criteria(name):
             v = (f.get(key) or "").strip()
             if v:
                 float(v)
-        status = team.save_profile(name, f.to_dict(), g.user["username"])
+        for key, low, high in (("stop_p95", 1, 3600000), ("stop_err", 0.01, 100), ("stop_sustain", 30, 900),
+                               ("stop_grace", 0, 3600)):
+            v = (f.get(key) or "").strip()
+            if v and not low <= float(v) <= high:
+                raise ValueError
+        fields = dict(f.to_dict(), stop_on="1" if f.get("stop_on") else "")
+        status = team.save_profile(name, fields, g.user["username"])
+        if fields["stop_on"] and not rpt.stop_rule(name):
+            flash("The automatic stop needs a limit: write one, or an acceptance criterion.", "warn")
         flash(f"Acceptance criteria {status}.", "ok" if "shared with" in status else "warn")
     except ValueError:
-        flash("Criteria must be numbers (empty = not evaluated).", "error")
+        flash("Criteria must be numbers (empty = not evaluated). Automatic stop: 30 to 900 s over the limit, 0 to 3600 s of warm-up.", "error")
     return redirect(url_for("project", name=name, tab="settings", _anchor="criteria"))
 
 
