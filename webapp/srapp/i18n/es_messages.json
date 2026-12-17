@@ -1,5 +1,17 @@
 [
 [
+"It will not start on {} at {}: {} reserved the Master: {}",
+"No va a iniciar el {} a las {}: {} reservó el Master: {}"
+],
+[
+"It will not start on {} at {}: {} reserved the Slaves: {}",
+"No va a iniciar el {} a las {}: {} reservó los Slaves: {}"
+],
+[
+"The start and the end are the same time",
+"El inicio y el fin son la misma hora"
+],
+[
 "Your reservation of the Master was freed or is not valid",
 "Tu reserva del Master fue liberada o no es válida"
 ],
@@ -32,10 +44,6 @@
 "{} reservó el Master ({}). Ponte de acuerdo antes, libera la reserva o usa Forzar apagado."
 ],
 [
-"It will not start: {} reserved the Master: {}",
-"No va a iniciar: {} reservó el Master: {}"
-],
-[
 "{} already reserved the Master: {}",
 "{} ya reservó el Master: {}"
 ],
@@ -58,10 +66,6 @@
 [
 "{} reserved the Slaves ({}). Agree with them first, free the reservation, or use Force stop.",
 "{} reservó los Slaves ({}). Ponte de acuerdo antes, libera la reserva o usa Forzar apagado."
-],
-[
-"It will not start: {} reserved the Slaves: {}",
-"No va a iniciar: {} reservó los Slaves: {}"
 ],
 [
 "{} already reserved the Slaves: {}",

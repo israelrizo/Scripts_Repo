@@ -38,6 +38,9 @@ class Abort(RuntimeError):
     pass
 
 
+RESERVED_POLL = 30      # seconds between two looks at the reservations while a scheduled test waits
+
+
 def _log(run_id, msg):
     with (runner._runs_dir() / f"{run_id}.log").open("a", encoding="utf-8", errors="replace") as fh:
         fh.write(f"### [{time.strftime('%H:%M:%S')}] {msg}\n")
@@ -76,8 +79,8 @@ def pipeline(run_id):
         if left is not None and left < 90:
             L(f"WARNING: the servers shut down automatically at {c['auto_off']} (in {left:.0f} min)")
 
-        _precheck(meta)
         _check_reservations(meta, L)
+        _precheck(meta)
         newer = gitops.project_behind(meta["project"])
         if newer:
             L(f"WARNING: the team has {newer} newer commit(s) of {meta['project']} that are not on this computer: this "
@@ -676,14 +679,29 @@ def _precheck(meta):
 
 
 def _check_reservations(meta, L):
-    """The Master is on by now, so this is the list that counts. Without an answer the test goes on, and says so."""
-    from . import reservations
-    problem = reservations.refresh_quietly()
-    if problem:
-        L(f"WARNING the reservations of the Master could not be read ({problem}): using the last ones known here")
-    look = reservations.outlook(meta.get("distributed"), (meta.get("load") or {}).get("seconds"))
-    if look and look["level"] == "error":
-        raise Abort(look["text"])
+    """The Master is on by now, so this is the list that counts. Without an answer the test goes on, and says so. A
+    scheduled test waits for the reservation to end as long as it would be retried with the Master busy: its slot is
+    already used, so nothing else would start it."""
+    from . import reservations, scheduler
+    scheduled = str(meta.get("source") or "").startswith("schedule:")
+    until = meta["created"] + scheduler.RETRY_MINUTES * 60 if scheduled else 0
+    told = False
+    while True:
+        problem = reservations.refresh_quietly()
+        if problem and not told:
+            L(f"WARNING the reservations of the Master could not be read ({problem}): using the last ones known here")
+        look = reservations.outlook(meta.get("distributed"), (meta.get("load") or {}).get("seconds"))
+        if not look or look["level"] != "error":
+            break
+        if time.time() >= until:
+            raise Abort(look["text"])
+        if not told:
+            L(f"waiting up to {scheduler.RETRY_MINUTES} min for the Master: {look['text']}")
+        told = True
+        for _ in range(RESERVED_POLL):
+            if _cancelled(meta["id"]):
+                raise Abort("cancelled before launch")
+            time.sleep(1)
     if look:
         L(f"WARNING {look['text']}")
 

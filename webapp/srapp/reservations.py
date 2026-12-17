@@ -3,7 +3,8 @@
 Each installation writes one file on the Master, .jmcc/reservations/<install id>.json, and reads everybody's, like the
 schedules (team.py). What one engineer frees for another goes in .jmcc/reservations/released.d/<id>, so nobody writes
 in the file of somebody else. A reservation counts for the team once it is on the Master: `since` is that moment, and
-between two that clash the first one to get there wins. With the Master off it waits here (`since` empty).
+between two that clash the first one to get there wins. `since` is read from the clock of the Master: those of the
+computers may differ. With the Master off it waits here (`since` empty).
 
 A reservation stops the tests of the others from STARTING, at launch. It never stops one that is already running.
 """
@@ -43,7 +44,7 @@ def _clean(inst):
         try:
             item = {"id": str(i["id"]), "scope": i["scope"], "from": float(i["from"]), "to": float(i["to"]),
                     "since": float(i["since"]), "note": str(i.get("note") or "")[:200], "by": str(inst.get("by") or inst.get("host") or "unknown")[:120],
-                    "host": str(inst.get("host") or "")[:80], "install": inst["id"]}
+                    "host": str(inst.get("host") or "")[:80], "install": inst["id"], "lost": str(i.get("lost") or "")[:120]}
         except (KeyError, TypeError, ValueError):
             continue
         if ID_RE.match(item["id"]) and item["scope"] in SCOPES and 0 < item["to"] - item["from"] <= MAX_HOURS * 3600 + 60:
@@ -71,6 +72,8 @@ def everything():
         i["other"] = ""
         if i["id"] in released:
             i["state"], i["other"] = "released", released[i["id"]]
+        elif i.get("lost"):      # its owner was told: it stays so, even if the one that won is freed later
+            i["state"], i["other"] = "lost", i["lost"]
         else:
             i["state"] = "ok" if i.get("since") else "pending"
     solid = sorted((i for i in items if i["state"] == "ok"), key=lambda i: (i["since"], i["id"]))
@@ -90,8 +93,10 @@ def _folder():
 
 
 def _pull():
+    """Bring everybody's reservations. Returns the time on the Master."""
     d = team.q(_folder())
     rc, out, err = aws.run(aws.cfg()["master"],
+                           "echo \"@@T@@ $(date +%s)\"\n"
                            f"cd {d} 2>/dev/null || {{ echo @@DONE@@; exit 0; }}\n"
                            "find released.d -type f -mtime +70 -delete 2>/dev/null\n"
                            "for f in *.json; do [ -f \"$f\" ] && echo \"@@S@@ ${f%.json}\"; done\n"
@@ -105,12 +110,14 @@ def _pull():
         recs += team._fetch_remote(names[n:n + team.BATCH], "reservations", team.INSTALL_RE)
     team._store("reservations.json", {"at": time.time(), "others": [i for r in recs for i in _clean(r)],
                                       "released": {i: w.strip() for i, w in re.findall(r"@@X@@ ([0-9a-f]{12})(.*)", out)}})
+    t = re.search(r"@@T@@ (\d+)", out)
+    return float(t.group(1)) if t else time.time()
 
 
-def _push(items):
-    """Publish my reservations; the ones that get there for the first time count from now."""
+def _push(items, at):
+    """Publish my reservations; the ones that get there for the first time count from `at` (time on the Master)."""
     now = time.time()
-    sent = [dict(i, since=i.get("since") or now) for i in items if i["to"] > now - KEEP]
+    sent = [dict(i, since=i.get("since") or at) for i in items if i["to"] > now - KEEP]
     team._write_remote(f"{_folder()}/{team.install_id()}.json",
                        {"id": team.install_id(), "by": team._me(), "host": team._host(), "updated": now, "items": sent})
     return sent
@@ -124,7 +131,7 @@ def refresh(max_age=0):
             return True
         if not settings.aws_mode() or not team.master_ready()[0]:
             return False
-        _pull()
+        at = _pull()
         mine = _mine()
         if mine["free"]:
             free, d = mine["free"], team.q(_folder() + "/released.d")
@@ -138,29 +145,41 @@ def refresh(max_age=0):
             mine["free"] = {}
             team._store("my_reservations.json", mine)
         if mine.get("dirty"):
-            mine["items"] = _push(mine["items"])
+            mine["items"] = _push(mine["items"], at)
             mine.pop("dirty")
             team._store("my_reservations.json", mine)
             _pull()      # somebody may have published at the same moment
-        _tell_owner()
+        if _tell_owner():
+            mine = _mine()
+            mine["items"] = _push(mine["items"], at)
+            mine.pop("dirty", None)
+            team._store("my_reservations.json", mine)
         return True
 
 
 def _tell_owner():
-    """A notification (once) when a reservation of this computer stopped being valid and its owner did not do it."""
+    """A notification (once) when a reservation of this computer stopped being valid and its owner did not do it. One that
+    lost is written down as lost, so it does not come back by itself. True when there is something new to publish."""
     from . import notifications
-    ids = {i["id"] for i in _mine()["items"]}
+    mine = _mine()
+    ids, new = {i["id"]: i for i in mine["items"]}, False
     for i in everything():
         if i["id"] in ids and i["to"] > time.time() and i["state"] in ("released", "lost"):
             what = f"{i['other']} freed your reservation" if i["state"] == "released" else f"Your reservation is not valid: {i['other']} reserved first"
             notifications.add("reservation", f"reservation:{i['id']}:{i['state']}", what, when(i), "/servers#reservations", "warn")
+            if i["state"] == "lost" and not ids[i["id"]].get("lost"):
+                ids[i["id"]]["lost"], new = i["other"] or "?", True
+    if new:
+        mine["dirty"] = True
+        team._store("my_reservations.json", mine)
+    return new
 
 
 def refresh_quietly(max_age=0):
     """refresh() for the places that can go on with what was known before. Returns the problem, or ''."""
     try:
         return "" if refresh(max_age) else "the Master is off"
-    except (aws.AwsError, team.TeamError) as exc:
+    except (aws.AwsError, team.TeamError, OSError, ValueError) as exc:   # OSError: Windows refuses to replace a file in use
         return str(exc)
 
 
@@ -193,7 +212,9 @@ def window(date, start, end):
         b = datetime.strptime(f"{date} {end}", "%Y-%m-%d %H:%M").replace(tzinfo=z)
     except (TypeError, ValueError):
         raise ReservationError("Write the date and both times")
-    if b <= a:
+    if a == b:
+        raise ReservationError("The start and the end are the same time")
+    if b < a:
         b += timedelta(days=1)
     return a.timestamp(), b.timestamp()
 
@@ -220,7 +241,7 @@ def create(start, end, scope="master", note=""):
         if any(i["mine"] and i["state"] in ("ok", "pending") and _clash(i, item) for i in known):
             raise ReservationError("You already have a reservation at that time")
         mine = _mine()
-        if sum(i["to"] > now for i in mine["items"]) >= MAX_OPEN:
+        if sum(i["mine"] and i["state"] in ("ok", "pending") and i["to"] > now for i in known) >= MAX_OPEN:
             raise ReservationError(f"You already have {MAX_OPEN} reservations: free one first")
         mine["items"].append(item)
         mine["dirty"] = True
@@ -311,12 +332,25 @@ def outlook(distributed, seconds):
 
 def schedules_inside(start, end, scope):
     """Schedules of the others (as the team published them) that this reservation would stop: ['ana · LOGIN · 21:00']."""
-    return [f"{t['by']} · {t['tag']} · {t['next_dt']:%d/%m %H:%M}" for t in team.team_schedules()
-            if t["next_dt"] and t.get("enabled") and start <= t["next_dt"].timestamp() < end
-            and (scope == "master" or t.get("distributed")) and t["by"] != team._me()]
+    from . import scheduler
+    out = []
+    for t in team.team_schedules():
+        if t.get("enabled") and t["by"] != team._me() and (scope == "master" or t.get("distributed")):
+            if t.get("at"):
+                slots = scheduler.slots_between(t, start, end, t.get("tz"))
+            else:       # published by an older version: only its next run is known
+                slots = [t["next_dt"]] if t["next_dt"] and start <= t["next_dt"].timestamp() < end else []
+            out += [f"{t['by']} · {t['tag']} · {s:%d/%m %H:%M}" for s in slots]
+    return out
 
 
-def conflict(distributed, at):
-    """Note for one of my schedules that starts (epoch) inside a reservation of somebody else, or ''."""
-    i = blocking(distributed, at)
-    return f"{i['by']} reserved {NAMES[i['scope']]}: {when(i)}" if i else ""
+def conflict(s):
+    """Note for one of my schedules: its first run that falls inside a reservation of somebody else, or ''."""
+    from . import scheduler
+    if not s.get("enabled"):
+        return ""
+    for i in _against(s.get("distributed")):
+        slots = scheduler.slots_between(s, max(i["from"], time.time()), i["to"])
+        if slots:
+            return f"It will not start on {slots[0]:%d/%m} at {slots[0]:%H:%M}: {i['by']} reserved {NAMES[i['scope']]}: {when(i)}"
+    return ""
