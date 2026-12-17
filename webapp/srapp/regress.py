@@ -6,6 +6,8 @@ the project AND over FLOOR ms AND, with several tests to compare with, worse tha
 script, users, ramp-up, duration, number of Slaves and other properties. It never changes the verdict.
 """
 import json
+import math
+from pathlib import Path
 from statistics import median
 
 from . import projects, report, runner
@@ -29,13 +31,14 @@ def limit(project):
 
 
 # --------------------------------------------------------------------------- data of each test
-def compact(project, rd):
-    """{transaction: [samples, avg, p95, error %, tps]} of a result of this computer, to share with the team."""
+def compact(project, rd, most=None):
+    """{transaction: [samples, avg, p95, error %, tps]} of a result of this computer; only the `most` busiest (to share
+    it with the team) when given."""
     try:
         s = projects.result_stats(project, rd)
     except projects.ProjectError:
         return {}
-    top = sorted((n for n in s if n != "Total"), key=lambda n: -(s[n]["samples"] or 0))[:MAX_TX]
+    top = sorted((n for n in s if n != "Total"), key=lambda n: -(s[n]["samples"] or 0))[:most]
     return {n: [s[n]["samples"] or 0, s[n]["avg"], s[n]["p95"], s[n]["error_pct"], s[n]["tps"]]
             for n in (["Total"] if "Total" in s else []) + top}
 
@@ -107,9 +110,48 @@ def compare(now, before, pct):
     return worse, better, gone
 
 
-def of_run(meta, fetch=None):
+def baseline_to_bring(project, script):
+    """The baseline of a script when its numbers are not here nor in the team's records, or ''."""
+    from . import compare as baselines
+    base = baselines.baselines(project).get(Path(script or "").stem)
+    if not base or not limit(project) or _here(project, base):
+        return ""
+    return "" if any(base in (r.get("result_dir"), r.get("result_remote_only")) and _numbers(r) for r in _runs(project)) else base
+
+
+def _here(project, rd):
+    try:
+        return bool(projects.result_dir(project, rd))
+    except projects.ProjectError:
+        return False
+
+
+def clean(reg):
+    """The comparison in the record of another computer, only with what the pages can show; None when it is not one."""
+    if not isinstance(reg, dict):
+        return None
+
+    def num(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+    def texts(k):
+        v = reg.get(k)
+        return [x[:500] for x in v if isinstance(x, str)][:20] if isinstance(v, list) else []
+
+    def rows(k):
+        v = reg.get(k)
+        return [{"name": str(r.get("name"))[:300], "what": r["what"], "was": r["was"], "now": r["now"], "pct": r["pct"] if num(r.get("pct")) else None}
+                for r in (v if isinstance(v, list) else [])
+                if isinstance(r, dict) and r.get("what") in ("p95", "err", "tps") and num(r.get("was")) and num(r.get("now"))]
+    return {"judged": reg.get("judged") is True, "ref": reg.get("ref") if reg.get("ref") in ("baseline", "history") else "",
+            "against": texts("against"), "pct": reg["pct"] if num(reg.get("pct")) else PCT, "worse": rows("worse"), "better": rows("better"),
+            "notes": texts("notes")}
+
+
+def of_run(meta):
     """What to say about a finished test: {judged, ref, against, worse, better, notes}; None when there is nothing to
-    compare (no report, stopped before its end, or turned off). fetch(result) brings a report that is not here."""
+    compare (no report, stopped before its end, or turned off). It only looks at what is already here: the end of a test
+    does not wait for a download (see baseline_to_bring)."""
     from . import compare as baselines
     project, rd = meta["project"], meta.get("result_dir")
     pct = limit(project)
@@ -138,14 +180,10 @@ def of_run(meta, fetch=None):
         else:
             sure = bool(theirs and sign)
             nums = _numbers(rec)
-            if not nums and fetch:
-                try:
-                    fetch(base)
-                    nums = _numbers(rec)
-                except Exception:  # noqa: BLE001 - no longer on the Master, or no session: said below
-                    pass
             if not nums:
-                out["notes"].append("The report of the baseline is not on this computer: bring it in Reports → Fetch from Master.")
+                out["notes"].append("The report of the baseline on this computer has no statistics, so it is not compared with it: "
+                                    "download it again from Reports, or choose another baseline." if _here(project, base) else
+                                    "The report of the baseline is not on this computer: bring it in Reports → Fetch from Master.")
             elif sure or len(before) < NEED:
                 out["ref"], before = "baseline", [(rec, nums)]
     if not out["ref"]:
@@ -158,7 +196,8 @@ def of_run(meta, fetch=None):
     out["against"] = [r.get("result_dir") or r.get("result_remote_only") for r, _ in before]
     out["worse"], out["better"], gone = compare(now, [n for _, n in before], pct)
     out["judged"] = sure
-    if out["ref"] == "history" and any((r.get("regression") or {}).get("worse") for r in runs[:1]):
+    last = next((r.get("regression") or {} for r in runs if sign and _signature(r) == sign), {})
+    if out["ref"] == "history" and last.get("judged") and last.get("worse"):
         out["notes"].append("The test before this one also came out worse and is not used to compare. If this is the new normal, "
                             "make it the baseline (Reports → ☆ Base).")
     if not sure:

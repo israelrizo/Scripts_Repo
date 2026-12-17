@@ -38,6 +38,9 @@ class Abort(RuntimeError):
     pass
 
 
+RESERVED_POLL = 30      # seconds between two looks at the reservations while a scheduled test waits
+
+
 def _log(run_id, msg):
     with (runner._runs_dir() / f"{run_id}.log").open("a", encoding="utf-8", errors="replace") as fh:
         fh.write(f"### [{time.strftime('%H:%M:%S')}] {msg}\n")
@@ -76,8 +79,8 @@ def pipeline(run_id):
         if left is not None and left < 90:
             L(f"WARNING: the servers shut down automatically at {c['auto_off']} (in {left:.0f} min)")
 
-        _precheck(meta)
         _check_reservations(meta, L)
+        _precheck(meta)
         newer = gitops.project_behind(meta["project"])
         if newer:
             L(f"WARNING: the team has {newer} newer commit(s) of {meta['project']} that are not on this computer: this "
@@ -115,6 +118,7 @@ def pipeline(run_id):
             raise Abort("cancelled before launch")
 
         health.check_before(ids, L)
+        _bring_baseline(meta, L)
         pid = _launch(run_id, meta, master, ips, L)
         meta = runner.update(run_id, status="running", started=time.time(), remote_pid=pid, remote_offset=0,
                              remote_hosts=ips, stage="running")
@@ -466,16 +470,7 @@ def finish(run_id, rc):
             L(f"WARNING: results not downloaded ({exc}). They stay on the Master; use Reports → Fetch from Master.")
             updates["result_remote_only"] = result_dir
     meta = runner.update(run_id, status=status, ended=time.time(), **updates)
-    try:
-        found = measure.of_run(meta)
-        if found is not None:
-            meta = runner.update(run_id, measure=found)
-            for a in found:
-                if a["level"] == "warn":
-                    L(f"CHECK THE MEASUREMENT: {a['text']}")
-    except Exception as exc:  # noqa: BLE001 - informative: the result is what it is
-        L(f"the measurement could not be reviewed: {type(exc).__name__}: {exc}")
-    meta = runner.compare_with_before(meta, L, lambda rd: collect(meta["project"], rd, L, include_jtl=False))
+    meta = _review(meta, L)
     L(f"run {status} (exit {rc})")
     runner._fire("end", meta)
     if meta.get("stop_after"):
@@ -521,6 +516,51 @@ def safe_extract(tf, base, top):
             os.utime(target, (member.mtime, member.mtime))
         except (OSError, OverflowError, ValueError):
             pass
+
+
+def _review(meta, L):
+    """What the report says about itself (measure.py) and against the earlier tests (regress.py). Never fails."""
+    try:
+        found = measure.of_run(meta)
+        if found is not None:
+            meta = runner.update(meta["id"], measure=found)
+            for a in found:
+                if a["level"] == "warn":
+                    L(f"CHECK THE MEASUREMENT: {a['text']}")
+    except Exception as exc:  # noqa: BLE001 - informative: the result is what it is
+        L(f"the measurement could not be reviewed: {type(exc).__name__}: {exc}")
+    return runner.compare_with_before(meta, L)
+
+
+def arrived(project, result_dir, L):
+    """A report was brought from the Master: if it is of a test of this computer that ended without it, the test gets
+    its report and the reviews it missed. Never fails."""
+    from . import team
+    try:
+        meta = next((m for m in runner.list_runs(project=project, limit=500)
+                     if m.get("kind") == "test" and m.get("result_remote_only") == result_dir), None)
+        if not meta:
+            return
+        _review(runner.update(meta["id"], result_dir=result_dir, result_remote_only=None), L)
+        L(f"run {meta['id']}: it has its report now, and was compared with the earlier ones")
+        team.republish(meta["id"])
+    except Exception as exc:  # noqa: BLE001 - the report is already here
+        L(f"the run of this report was not updated: {type(exc).__name__}: {exc}")
+
+
+def _bring_baseline(meta, L):
+    """In the background while the test starts, so its end has something to compare with and does not wait for it."""
+    from . import regress
+
+    def work():
+        try:
+            base = regress.baseline_to_bring(meta["project"], meta.get("script"))
+            if base:
+                L(f"bringing the report of the baseline ({base}) to compare this test at the end")
+                collect(meta["project"], base, L, include_jtl=False)
+        except Exception as exc:  # noqa: BLE001 - the end says that it is not here
+            L(f"the baseline was not downloaded: {exc}")
+    threading.Thread(target=work, daemon=True).start()
 
 
 def collect(project, result_dir, L, token=None, include_jtl=True):
@@ -677,14 +717,29 @@ def _precheck(meta):
 
 
 def _check_reservations(meta, L):
-    """The Master is on by now, so this is the list that counts. Without an answer the test goes on, and says so."""
-    from . import reservations
-    problem = reservations.refresh_quietly()
-    if problem:
-        L(f"WARNING the reservations of the Master could not be read ({problem}): using the last ones known here")
-    look = reservations.outlook(meta.get("distributed"), (meta.get("load") or {}).get("seconds"))
-    if look and look["level"] == "error":
-        raise Abort(look["text"])
+    """The Master is on by now, so this is the list that counts. Without an answer the test goes on, and says so. A
+    scheduled test waits for the reservation to end as long as it would be retried with the Master busy: its slot is
+    already used, so nothing else would start it."""
+    from . import reservations, scheduler
+    scheduled = str(meta.get("source") or "").startswith("schedule:")
+    until = meta["created"] + scheduler.RETRY_MINUTES * 60 if scheduled else 0
+    told = False
+    while True:
+        problem = reservations.refresh_quietly()
+        if problem and not told:
+            L(f"WARNING the reservations of the Master could not be read ({problem}): using the last ones known here")
+        look = reservations.outlook(meta.get("distributed"), (meta.get("load") or {}).get("seconds"))
+        if not look or look["level"] != "error":
+            break
+        if time.time() >= until:
+            raise Abort(look["text"])
+        if not told:
+            L(f"waiting up to {scheduler.RETRY_MINUTES} min for the Master: {look['text']}")
+        told = True
+        for _ in range(RESERVED_POLL):
+            if _cancelled(meta["id"]):
+                raise Abort("cancelled before launch")
+            time.sleep(1)
     if look:
         L(f"WARNING {look['text']}")
 
@@ -916,4 +971,5 @@ def op_team_sync(log):
 def op_fetch(project, result_dir):
     def job(log):
         collect(project, result_dir, log)
+        arrived(project, result_dir, log)
     return job

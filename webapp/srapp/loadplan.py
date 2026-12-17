@@ -71,12 +71,14 @@ def read(path: Path):
                 g[what] = _source(_field(body, name), variables)
             if kind == "ThreadGroup" and not re.search(r'name="ThreadGroup\.scheduler">true<', body):
                 g["duration"] = {}          # runs a number of loops: a duration would be ignored
+            if kind == "ThreadGroup":
+                g["delay"] = _source(_field(body, "ThreadGroup.delay") or "0", variables)
         if kind == "SteppingThreadGroup":
             g["steps"] = {k: int(v) if (v := _source(_field(body, n), variables).get("value", "")).isdigit() else None
                           for k, n in STEPS.items()}
         g["rest"] = _rest(body, kind)
         groups.append(g)
-    out = dict(_judge(groups), groups=groups)
+    out = dict(_judge(groups), groups=groups, serial=bool(re.search(r'name="TestPlan\.serialize_threadgroups">true<', text)))
     _cache[str(path)] = (key, out)
     return out
 
@@ -97,12 +99,13 @@ def planned(project, script, props, extra_args=""):
     generator."""
     given = dict(re.findall(r"-[JG]([\w.\-]+)=(\S+)", f"{extra_args or ''} {' '.join(props or [])}"))
     path = projects.project_dir(project) / script
-    rows, seconds, used = [], [], set()
-    for g in read(path)["groups"]:
+    rows, seconds, used, plan = [], [], set(), read(path)
+    for g in plan["groups"]:
         n = {}
-        for what in NAMES:
+        for what in (*NAMES, "delay"):
             src = g.get(what) or {}
-            used.add(src.get("prop"))
+            if what in NAMES:       # the delay is not in the rows: its property counts among the others
+                used.add(src.get("prop"))
             v = str(given.get(src["prop"], src["value"]) if "prop" in src else src.get("value", "")).strip()
             n[what] = int(v) if v.isdigit() else None
         rows.append([g["kind"], n["users"], n["ramp"], n["duration"], g["rest"]])
@@ -111,14 +114,14 @@ def planned(project, script, props, extra_args=""):
     other = sorted((k, v) for k, v in given.items() if k not in used)
     return {"groups": rows, "other": hashlib.sha1(repr(other).encode()).hexdigest()[:12] if other else "",
             "script": hashlib.sha1(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12], "users": sum(known) if known and None not in known else None,
-            "seconds": max(seconds) if seconds and None not in seconds else None}
+            "seconds": (sum if plan["serial"] else max)(seconds) if seconds and None not in seconds else None}
 
 
 def _seconds(g, n):
     if n["duration"] is None:
         return None
     if g["kind"] == "ThreadGroup":
-        return n["duration"]                     # the ramp-up is inside the duration
+        return None if n["delay"] is None else n["delay"] + n["duration"]     # the ramp-up is inside the duration
     if n["ramp"] is None:
         return None
     if g["kind"] == "ConcurrencyThreadGroup":    # its unit (seconds or minutes) is another field
@@ -165,6 +168,7 @@ def of_tag(project, tag):
         raise projects.ProjectError(f"Unknown tag '{tag}' or missing script")
     out = dict(read(projects.project_dir(project) / t["script"]), script=t["script"])
     out.pop("groups")
+    out.pop("serial")
     own = dict(re.findall(r"-[JG]([\w.\-]+)=(\S+)", t.get("extra_args") or ""))
     for what in NAMES:
         if what in out and out[what]["prop"] in own:

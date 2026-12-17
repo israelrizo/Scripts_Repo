@@ -1,5 +1,21 @@
 [
 [
+"The report of the baseline on this computer has no statistics, so it is not compared with it: download it again from Reports, or choose another baseline.",
+"El reporte de la línea base en este equipo no tiene estadísticas, así que no se compara con ella: vuelve a descargarlo en Reportes o elige otra línea base."
+],
+[
+"It will not start on {} at {}: {} reserved the Master: {}",
+"No va a iniciar el {} a las {}: {} reservó el Master: {}"
+],
+[
+"It will not start on {} at {}: {} reserved the Slaves: {}",
+"No va a iniciar el {} a las {}: {} reservó los Slaves: {}"
+],
+[
+"The start and the end are the same time",
+"El inicio y el fin son la misma hora"
+],
+[
 "The test before this one also came out worse and is not used to compare. If this is the new normal, make it the baseline (Reports → ☆ Base).",
 "La prueba anterior también salió peor y no se usa para comparar. Si este es el nuevo nivel normal, hazla línea base (Reportes → ☆ Base)."
 ],
@@ -112,10 +128,6 @@
 "{} reservó el Master ({}). Ponte de acuerdo antes, libera la reserva o usa Forzar apagado."
 ],
 [
-"It will not start: {} reserved the Master: {}",
-"No va a iniciar: {} reservó el Master: {}"
-],
-[
 "{} already reserved the Master: {}",
 "{} ya reservó el Master: {}"
 ],
@@ -138,10 +150,6 @@
 [
 "{} reserved the Slaves ({}). Agree with them first, free the reservation, or use Force stop.",
 "{} reservó los Slaves ({}). Ponte de acuerdo antes, libera la reserva o usa Forzar apagado."
-],
-[
-"It will not start: {} reserved the Slaves: {}",
-"No va a iniciar: {} reservó los Slaves: {}"
 ],
 [
 "{} already reserved the Slaves: {}",

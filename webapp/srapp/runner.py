@@ -203,11 +203,11 @@ def _wait(run_id, proc, log):
     _fire("end", meta)
 
 
-def compare_with_before(meta, log, fetch=None):
+def compare_with_before(meta, log):
     """Look for regressions and keep them with the run. Informative: whatever happens, the result is what it is."""
     from . import regress
     try:
-        found = regress.of_run(meta, fetch)
+        found = regress.of_run(meta)
         if found is None:
             return meta
         for text in regress.lines(found):

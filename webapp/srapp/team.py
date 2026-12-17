@@ -203,7 +203,7 @@ def record(meta, summary=None):
         rec["checks"] = [list(c) for c in summary.get("checks") or []]
         if meta.get("result_dir"):
             from . import regress
-            rec["tx"] = regress.compact(meta["project"], meta["result_dir"])   # so the others can compare without the report
+            rec["tx"] = regress.compact(meta["project"], meta["result_dir"], regress.MAX_TX)   # so the others can compare without the report
     rec["updated"] = time.time()
     return rec
 
@@ -316,6 +316,9 @@ def _fetch_remote(ids, folder="history", name_re=RUN_ID_RE):
                     except ValueError:
                         continue
                     if isinstance(rec, dict) and (rec.get("id") or rec.get("project")) == stem:
+                        if rec.get("regression") is not None:
+                            from . import regress
+                            rec["regression"] = regress.clean(rec["regression"])
                         recs.append(rec)
     return recs
 
@@ -454,6 +457,7 @@ def fetch_recent(log, days=7, limit=10):
     for r in todo[:limit]:
         try:
             remote_run.collect(r["project"], r["result"], log, include_jtl=False)
+            remote_run.arrived(r["project"], r["result"], log)
         except Exception as exc:  # noqa: BLE001 - keep going with the next report
             log(f"  {r['result']}: not downloaded ({exc})")
 
@@ -848,7 +852,8 @@ def _schedule_payload():
         items.append({"id": s["id"], "last_run": last["result"][4:] if last else "", "last_slot": last["slot"] if last else "",
                       "project": s["project"], "tag": s["tag"], "describe": scheduler.describe(s),
                       "enabled": bool(s.get("enabled")), "distributed": bool(s.get("distributed")),
-                      "stop_after": bool(s.get("stop_after")), "next": nr.isoformat() if nr else None})
+                      "stop_after": bool(s.get("stop_after")), "next": nr.isoformat() if nr else None,
+                      "kind": s["kind"], "at": s["at"], "date": s.get("date", ""), "days": s.get("days") or []})
     return {"id": install_id(), "by": _me(), "host": _host(), "updated": time.time(),
             "tz": str(scheduler.tz()), "items": items}
 
@@ -899,7 +904,7 @@ def team_schedules():
                     nxt = None
             if nxt and nxt < now:
                 nxt = None   # already fired (the owner's computer publishes the next one on its next sync)
-            out.append(dict(it, by=inst.get("by") or "unknown", host=inst.get("host", ""), next_dt=nxt,
+            out.append(dict(it, by=inst.get("by") or "unknown", host=inst.get("host", ""), next_dt=nxt, tz=inst.get("tz"),
                             updated=inst.get("updated")))
     out.sort(key=lambda r: (r["next_dt"] is None, r["next_dt"] or now))
     return out
