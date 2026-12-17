@@ -413,6 +413,10 @@ def sync(log=print, fetch_reports=None):
     except (TeamError, aws.AwsError) as exc:
         log(f"schedules: not synced ({exc})")
 
+    from . import reservations
+    problem = reservations.refresh_quietly()
+    log("reservations: " + (f"not synced ({problem})" if problem else "up to date"))
+
     # 4. team settings (New Relic, default Chat spaces)
     try:
         applied = pull_shared()
@@ -841,7 +845,8 @@ def _schedule_payload():
         items.append({"id": s["id"], "last_run": last["result"][4:] if last else "", "last_slot": last["slot"] if last else "",
                       "project": s["project"], "tag": s["tag"], "describe": scheduler.describe(s),
                       "enabled": bool(s.get("enabled")), "distributed": bool(s.get("distributed")),
-                      "stop_after": bool(s.get("stop_after")), "next": nr.isoformat() if nr else None})
+                      "stop_after": bool(s.get("stop_after")), "next": nr.isoformat() if nr else None,
+                      "kind": s["kind"], "at": s["at"], "date": s.get("date", ""), "days": s.get("days") or []})
     return {"id": install_id(), "by": _me(), "host": _host(), "updated": time.time(),
             "tz": str(scheduler.tz()), "items": items}
 
@@ -892,7 +897,7 @@ def team_schedules():
                     nxt = None
             if nxt and nxt < now:
                 nxt = None   # already fired (the owner's computer publishes the next one on its next sync)
-            out.append(dict(it, by=inst.get("by") or "unknown", host=inst.get("host", ""), next_dt=nxt,
+            out.append(dict(it, by=inst.get("by") or "unknown", host=inst.get("host", ""), next_dt=nxt, tz=inst.get("tz"),
                             updated=inst.get("updated")))
     out.sort(key=lambda r: (r["next_dt"] is None, r["next_dt"] or now))
     return out

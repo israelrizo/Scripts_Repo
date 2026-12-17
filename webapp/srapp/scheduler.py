@@ -97,6 +97,23 @@ def next_run(s, ref=None):
     return None
 
 
+def slots_between(s, start, end, zone=None):
+    """Every time (aware) a schedule is due from `start` to `end` (epoch, end not included), in the time zone it was made in."""
+    try:
+        z = ZoneInfo(zone) if zone else now().tzinfo
+        h, m = _parse_time(s.get("at"))
+        day, out = datetime.fromtimestamp(start, z), []
+        while day.date() <= datetime.fromtimestamp(end, z).date():
+            d = day.replace(hour=h, minute=m, second=0, microsecond=0)
+            due = s["kind"] == "daily" or (d.strftime("%Y-%m-%d") == s.get("date") if s["kind"] == "once" else d.weekday() in s.get("days", []))
+            if due and start <= d.timestamp() < end:
+                out.append(d)
+            day += timedelta(days=1)
+        return out
+    except (KeyError, TypeError, ValueError, OSError):   # it may come from another computer
+        return []
+
+
 def describe(s):
     if s["kind"] == "once":
         return f"Una vez · {s['date']} {s['at']}"
@@ -283,6 +300,11 @@ def start_background():
                 tick()
             except Exception as exc:  # noqa: BLE001
                 print(f"[scheduler] {exc}", flush=True)
+            try:
+                from . import reservations
+                reservations.tick()
+            except Exception as exc:  # noqa: BLE001
+                print(f"[scheduler/reservations] {exc}", flush=True)
             try:
                 power_tick()
             except Exception as exc:  # noqa: BLE001

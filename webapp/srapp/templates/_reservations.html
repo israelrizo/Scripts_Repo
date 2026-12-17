@@ -1,0 +1,17 @@
+{# Rows of the reservations table (Servers page). Needs: reservations #}
+{% from "_macros.html" import csrf %}
+{% for i in reservations %}
+<tr{% if i.past or i.state in ('released', 'lost') %} class="muted"{% endif %}>
+  <td class="nowrap">{{ i.when }}</td>
+  <td>{% if i.scope == 'slaves' %}Only the Slaves{% else %}Master and Slaves{% endif %}</td>
+  <td>{{ i.by }}{% if i.mine %} <span class="chip">you</span>{% endif %}</td>
+  <td>{{ i.note or '—' }}</td>
+  <td>{% if i.state == 'released' %}<span class="badge">freed</span> <span class="hint">{{ i.other }}</span>
+    {% elif i.state == 'lost' %}<span class="badge failed">not valid</span> <span class="hint">{{ tr('reserved first by ' ~ i.other) }}</span>
+    {% elif i.past %}<span class="badge">ended</span>
+    {% elif i.state == 'pending' %}<span class="badge stopped">not shared yet</span>
+    {% elif i.active %}<span class="badge running">now</span>
+    {% else %}<span class="badge up">reserved</span>{% endif %}</td>
+  <td class="right">{% if can('operator') and not i.past and i.state != 'released' %}<form method="post" action="{{ url_for('reserve') }}" data-confirm="{{ tr('Free your reservation?') if i.mine else tr('This reservation is of ' ~ i.by ~ '. Free it anyway? They will see that it was you.') }}">{{ csrf() }}<input type="hidden" name="release" value="{{ i.id }}"><button class="btn sm">Free</button></form>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">Nobody has reserved the Master.</td></tr>{% endfor %}

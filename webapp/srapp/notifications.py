@@ -17,7 +17,8 @@ import uuid
 from .config import Config
 
 KINDS = {"team_run": "Tests launched by other engineers", "repo": "Scripts repository not up to date",
-         "watch": "Requests to monitor a teammate's test"}
+         "watch": "Requests to monitor a teammate's test",
+         "reservation": "Your reservation of the Master was freed or is not valid"}
 MAX_ITEMS = 150
 TEAM_EVERY = 90
 REPO_EVERY = 30 * 60

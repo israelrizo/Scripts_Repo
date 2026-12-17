@@ -38,6 +38,9 @@ class Abort(RuntimeError):
     pass
 
 
+RESERVED_POLL = 30      # seconds between two looks at the reservations while a scheduled test waits
+
+
 def _log(run_id, msg):
     with (runner._runs_dir() / f"{run_id}.log").open("a", encoding="utf-8", errors="replace") as fh:
         fh.write(f"### [{time.strftime('%H:%M:%S')}] {msg}\n")
@@ -76,6 +79,7 @@ def pipeline(run_id):
         if left is not None and left < 90:
             L(f"WARNING: the servers shut down automatically at {c['auto_off']} (in {left:.0f} min)")
 
+        _check_reservations(meta, L)
         _precheck(meta)
         newer = gitops.project_behind(meta["project"])
         if newer:
@@ -484,6 +488,10 @@ def finish(run_id, rc):
                 L("servers left running: other tests are still running on the Master ("
                   + ", ".join(f"{a['user']} {a['tag']}" for a in others) + ")")
                 return
+            reserved = _reserved_soon()
+            if reserved:
+                L(f"servers left running: {reserved}")
+                return
             ids = aws.node_ids(True)
             L(f"stopping {len(ids)} server(s) as requested")
             aws.stop(ids)
@@ -670,6 +678,42 @@ def _precheck(meta):
         raise Abort(f"The Master already runs {len(act)} tests (maximum {max_runs} at the same time).")
 
 
+def _check_reservations(meta, L):
+    """The Master is on by now, so this is the list that counts. Without an answer the test goes on, and says so. A
+    scheduled test waits for the reservation to end as long as it would be retried with the Master busy: its slot is
+    already used, so nothing else would start it."""
+    from . import reservations, scheduler
+    scheduled = str(meta.get("source") or "").startswith("schedule:")
+    until = meta["created"] + scheduler.RETRY_MINUTES * 60 if scheduled else 0
+    told = False
+    while True:
+        problem = reservations.refresh_quietly()
+        if problem and not told:
+            L(f"WARNING the reservations of the Master could not be read ({problem}): using the last ones known here")
+        look = reservations.outlook(meta.get("distributed"), (meta.get("load") or {}).get("seconds"))
+        if not look or look["level"] != "error":
+            break
+        if time.time() >= until:
+            raise Abort(look["text"])
+        if not told:
+            L(f"waiting up to {scheduler.RETRY_MINUTES} min for the Master: {look['text']}")
+        told = True
+        for _ in range(RESERVED_POLL):
+            if _cancelled(meta["id"]):
+                raise Abort("cancelled before launch")
+            time.sleep(1)
+    if look:
+        L(f"WARNING {look['text']}")
+
+
+def _reserved_soon():
+    """Why the servers should stay on for somebody else ("" when nobody reserved them for now or the next minutes)."""
+    from . import reservations
+    reservations.refresh_quietly()
+    i = reservations.blocking(True, any_scope=True, margin=reservations.SOON)
+    return f"{i['by']} reserved {reservations.NAMES[i['scope']]} ({reservations.when(i)})" if i else ""
+
+
 def remote_results(project, limit=40):
     """Result folders on the Master for a project: [{name, mb, local}]."""
     pdir = projects.project_dir(project)
@@ -730,6 +774,9 @@ def op_stop(log, force=False, ids=None):
         if active:
             raise Abort("Tests are running on the Master: " + ", ".join(f"{a['user']} {a['tag']}" for a in active)
                         + ". Stop them first (or use Force stop).")
+        reserved = _reserved_soon()
+        if reserved:
+            raise Abort(f"{reserved}. Agree with them first, free the reservation, or use Force stop.")
     running = [i for i in ids if inst[i]["state"] in ("running", "pending")]
     if not running:
         log("all servers are already stopped")

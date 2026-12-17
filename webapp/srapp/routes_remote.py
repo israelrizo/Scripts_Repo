@@ -2,10 +2,11 @@
 AWS settings / SSO, Google Chat spaces and fetching reports from the Master."""
 import json
 import shlex
+import time
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from . import (aws, gitops, google, newrelic, notify, power, projects, push_sync, remote_run, runner, scheduler, settings,
+from . import (aws, gitops, google, i18n, newrelic, notify, power, projects, push_sync, remote_run, runner, scheduler, settings,
                tunnels)
 from .config import Config
 from .app import _project_or_404, app, can, login_required
@@ -43,7 +44,77 @@ def servers_page():
         git = None
     return render_template("servers.html", inst=inst, error=error, auth_error=bool(error) and aws.AwsError(error).auth,
                            c=c, auto_off_left=left, tunnels=tunnels.status(), git=git,
+                           reservations=_reservation_rows(), today=scheduler.now().strftime("%Y-%m-%d"), tz_name=str(scheduler.tz() or scheduler.now().tzname()),
                            ops=[m for m in runner.list_runs(limit=60) if m.get("kind") == "ops"][:8])
+
+
+def _reservation_rows():
+    from . import reservations
+    now = time.time()
+    return [dict(i, when=reservations.when(i), active=i["state"] == "ok" and i["from"] <= now < i["to"], past=i["to"] <= now)
+            for i in reservations.everything()]
+
+
+@app.get("/api/reservations")
+@login_required()
+def api_reservations():
+    """The table of the Servers page, after asking the Master."""
+    from . import reservations
+    if not settings.aws_mode():
+        return jsonify(html="", problem="")
+    problem = reservations.refresh_quietly(10)
+    return jsonify(html=render_template("_reservations.html", reservations=_reservation_rows()),
+                   problem=i18n.translate(problem))
+
+
+@app.get("/api/p/<name>/reservation")
+@login_required()
+def run_reservation(name):
+    """What a test started now would find (the run dialog): {level, text} or {}."""
+    from . import loadplan, reservations
+    _project_or_404(name)
+    if not settings.aws_mode():
+        return jsonify({})
+    if request.args.get("fresh"):
+        reservations.refresh_quietly(60)
+    tag, seconds = projects.get_tag(name, request.args.get("tag", "")), None
+    try:
+        props = projects.validate_prop_args(request.args.get("props", ""))
+        props += loadplan.props_for(name, tag["tag"], *(request.args.get(k, "") for k in ("users", "ramp", "duration")))
+        seconds = loadplan.planned(name, tag["script"], props, tag.get("extra_args", ""))["seconds"]
+    except (projects.ProjectError, OSError, TypeError, ValueError):
+        pass        # without its script the answer is that the length is unknown
+    look = reservations.outlook(request.args.get("slaves") == "1", seconds)
+    return jsonify(dict(look, text=i18n.translate(look["text"])) if look else {})
+
+
+@app.post("/reservations")
+@login_required("operator")
+def reserve():
+    from . import reservations, team
+    r = _require_aws()
+    if r:
+        return r
+    f = request.form
+    try:
+        if f.get("release"):
+            item, shared = reservations.release(f["release"])
+            flash("Reservation freed." if shared else "Reservation freed here. The team will see it when the servers are on.", "ok")
+            if shared and not item["mine"]:
+                flash(f"It was of {item['by']}: let them know.", "warn")
+        else:
+            start, end = reservations.window(f.get("date"), f.get("start"), f.get("end"))
+            item, shared = reservations.create(start, end, f.get("scope", "master"), f.get("note", ""))
+            flash(f"Reserved: {reservations.when(item)}", "ok")
+            if not shared:
+                flash("The servers are off, so the team cannot see this reservation yet: it is sent when they are on and "
+                      "this app is open, and it counts from then.", "warn")
+            hit = reservations.schedules_inside(start, end, item["scope"])
+            if hit:
+                flash(f"These scheduled tests of the team will not start: {', '.join(hit)}. Let them know.", "warn")
+    except (reservations.ReservationError, aws.AwsError, team.TeamError) as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("servers_page", _anchor="reservations"))
 
 
 @app.get("/api/servers")

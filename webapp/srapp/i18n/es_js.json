@@ -77,5 +77,6 @@
 "Change this script so its users can be chosen in each run? A copy of the current file is kept.": "¿Cambiar este script para poder elegir sus usuarios en cada ejecución? Se guarda una copia del archivo actual.",
 "its load is a table of steps inside the script (UltimateThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (UltimateThreadGroup): cámbiala en JMeter",
 "its load is a table of steps inside the script (ArrivalsThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (ArrivalsThreadGroup): cámbiala en JMeter",
-"its load is a table of steps inside the script (FreeFormArrivalsThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (FreeFormArrivalsThreadGroup): cámbiala en JMeter"
+"its load is a table of steps inside the script (FreeFormArrivalsThreadGroup): change it in JMeter": "su carga es una tabla de pasos dentro del script (FreeFormArrivalsThreadGroup): cámbiala en JMeter",
+"Last list known here:": "Última lista conocida aquí:"
 }

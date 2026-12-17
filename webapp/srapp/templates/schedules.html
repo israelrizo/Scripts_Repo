@@ -36,7 +36,7 @@
         <td><a href="{{ url_for('project', name=s.project) }}">{{ s.project.replace('-jmeter-framework','')|upper }}</a> · <code>{{ s.tag }}</code></td>
         <td>{{ s.describe }}</td>
         <td class="nowrap">{% if s.enabled %}{{ s.next }}{% else %}<span class="badge">paused</span>{% endif %}
-          {% if conflicts[s.id] %}<div class="hint" style="color:var(--warn)" title="Team schedule within 2 h that needs the same project or the Slaves">⚠ {{ conflicts[s.id] }}</div>{% endif %}</td>
+          {% if conflicts[s.id] %}<div class="hint" style="color:var(--warn)" title="Another engineer needs the same project, the Slaves or the Master at that time">⚠ {{ tr(conflicts[s.id]) }}</div>{% endif %}</td>
         <td class="muted">{% if s.distributed %}<span class="chip">slaves</span> {% endif %}{% if s.jira %}<span class="chip">{{ s.jira }}</span> {% endif %}<span class="mono">{{ s.props }}</span></td>
         <td>{% set h = s.history[0] if s.history else None %}{% if h %}{% if h.result.startswith('run ') %}<a class="mono" href="{{ url_for('run_detail', run_id=h.result[4:]) }}">{{ h.result[4:] }}</a>{% if h.result[4:] in running_ids %} <span class="badge running">{{ tr('running') }}</span>{% endif %}{% else %}<span class="muted">{{ h.result }}</span>{% endif %}<br><span class="hint">{{ h.slot[:16].replace('T',' ') }}</span>{% else %}—{% endif %}</td>
         <td>{{ s.created_by }}</td>
