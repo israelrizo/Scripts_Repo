@@ -29,6 +29,7 @@
       <tr><td style="color:#626f86;">Generadores</td><td>{{ 'Master + %d slaves (%s)'|format(s.slaves|length, s.slaves|join(', ')) if s.slaves else 'Master' }}</td></tr>
       {% if s.props %}<tr><td style="color:#626f86;">Parámetros</td><td style="font-family:Consolas,monospace;font-size:12px;">{{ s.props }}</td></tr>{% endif %}
       {% if s.auto_stop %}<tr><td style="color:#626f86;">Parada automática</td><td><b style="color:#c9372c;">{{ s.auto_stop }}</b></td></tr>{% endif %}
+      {% for r in s.regression or [] %}<tr><td style="color:#626f86;">Peor que antes</td><td>{{ r }}</td></tr>{% endfor %}
       {% for m in s.measure or [] %}<tr><td style="color:#626f86;">Revisar la medición</td><td>{{ m }}</td></tr>{% endfor %}
       {% if s.notes %}<tr><td style="color:#626f86;">Notas</td><td>{{ s.notes }}</td></tr>{% endif %}
     </table>

@@ -15,6 +15,7 @@
 </div>
 
 {% if run.auto_stop %}<div class="flash error"><b>Stopped by itself:</b> {{ tr(run.auto_stop) }}</div>{% endif %}
+{% if run.regression %}{% with reg=run.regression, compare_url='' %}{% include "_regression.html" %}{% endwith %}{% endif %}
 {% if run.measure is defined and run.measure is not none %}{% with alerts=run.measure %}{% include "_measure.html" %}{% endwith %}{% endif %}
 <div class="panel">
   <h3>Console</h3>

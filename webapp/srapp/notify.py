@@ -14,7 +14,7 @@ from email.utils import formataddr, make_msgid
 
 from flask import render_template
 
-from . import atlassian, google, i18n, projects, runner, settings
+from . import atlassian, google, i18n, projects, regress, runner, settings
 from . import report as rpt
 
 ME = "JMeter Control Center"
@@ -44,6 +44,7 @@ def run_summary(meta):
         "props": " ".join(meta.get("props") or []), "slaves": meta.get("remote_hosts") or [],
         "jira": meta.get("jira") or "", "notes": meta.get("notes") or "", "measure": [i18n.translate(a["text"], "es") for a in meta.get("measure") or [] if a["level"] == "warn"],
         "auto_stop": i18n.translate(meta.get("auto_stop") or "", "es"),
+        "regression": [i18n.translate(x, "es") for x in regress.lines(meta.get("regression"))],
         "run_url": f"{base_url}/runs/{meta['id']}", "totals": None, "worst": [], "checks": [], "verdict": "",
         "report_url": "", "grafana_url": "", "confluence_url": "", "jira_url": "", "result_dir": meta.get("result_dir"),
         "newrelic": _nr_rows(meta.get("newrelic")),
@@ -243,6 +244,10 @@ def chat_payload(event, s):
         widgets.append({"decoratedText": {"topLabel": "Resultados", "text": kpi, "wrapText": True}})
         for name, expected, actual, ok in s.get("checks", []):
             widgets.append({"decoratedText": {"topLabel": name, "text": f"{'✅' if ok else '❌'} {actual} (criterio {expected})"}})
+        if s.get("regression"):
+            text = "\n".join(s["regression"])
+            lines.append("📉 Peor que antes:\n" + text)
+            widgets.append({"decoratedText": {"topLabel": "Peor que antes", "text": text.replace("\n", "<br>"), "wrapText": True}})
         for text in s.get("measure") or []:
             lines.append(f"🔎 Revisar la medición: {text}")
             widgets.append({"decoratedText": {"topLabel": "Revisar la medición", "text": text, "wrapText": True}})
@@ -355,6 +360,8 @@ def jira_comment(s):
                   f"{(t.get('p99') or 0):.0f} ms|{t['tps']}|"]
     for name, expected, actual, ok in s.get("checks", []):
         lines.append(f"* {'(/)' if ok else '(x)'} {name}: {actual} (criterio {expected})")
+    if s.get("regression"):
+        lines += ["", "*Peor que antes* (no cambia el veredicto)"] + [f"* {x}" for x in s["regression"]]
     if s.get("newrelic"):
         lines += ["", "*New Relic (APM durante la prueba)*", "||Servicio||RPM||Promedio||p95||Error %||CPU||"]
         lines += [f"|{a['name']}|{a['rpm']}|{a['avg_ms']} ms|{a['p95_ms']} ms|{a['error_pct']} %|"

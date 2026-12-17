@@ -32,7 +32,7 @@ BATCH = 20                # records per SSM command (gzip + base64 must stay und
 _lock = threading.Lock()
 
 REC_KEYS = ("id", "project", "tag", "script", "props", "distributed", "status", "created", "started", "ended",
-            "returncode", "result_dir", "result_remote_only", "jira", "notes", "error", "auto_stop", "health", "measure")
+            "returncode", "result_dir", "result_remote_only", "jira", "notes", "error", "auto_stop", "health", "measure", "load", "regression")
 
 
 class TeamError(RuntimeError):
@@ -201,6 +201,9 @@ def record(meta, summary=None):
             rec["totals"] = {k: t.get(k) for k in ("samples", "error_pct", "avg", "p95", "p99", "tps")}
         rec["verdict"] = summary.get("verdict") or ""
         rec["checks"] = [list(c) for c in summary.get("checks") or []]
+        if meta.get("result_dir"):
+            from . import regress
+            rec["tx"] = regress.compact(meta["project"], meta["result_dir"], regress.MAX_TX)   # so the others can compare without the report
     rec["updated"] = time.time()
     return rec
 
@@ -265,7 +268,7 @@ def republish(run_id):
     from . import notify
     cur = cached_history().get(run_id) or {}
     rec = record(meta)
-    for k in ("totals", "verdict", "checks"):
+    for k in ("totals", "verdict", "checks", "tx"):
         if k in cur:
             rec[k] = cur[k]
     if "totals" not in rec:
@@ -313,6 +316,9 @@ def _fetch_remote(ids, folder="history", name_re=RUN_ID_RE):
                     except ValueError:
                         continue
                     if isinstance(rec, dict) and (rec.get("id") or rec.get("project")) == stem:
+                        if rec.get("regression") is not None:
+                            from . import regress
+                            rec["regression"] = regress.clean(rec["regression"])
                         recs.append(rec)
     return recs
 
@@ -451,6 +457,7 @@ def fetch_recent(log, days=7, limit=10):
     for r in todo[:limit]:
         try:
             remote_run.collect(r["project"], r["result"], log, include_jtl=False)
+            remote_run.arrived(r["project"], r["result"], log)
         except Exception as exc:  # noqa: BLE001 - keep going with the next report
             log(f"  {r['result']}: not downloaded ({exc})")
 
@@ -683,7 +690,7 @@ def save_profile(project, fields, by=""):
     """Acceptance criteria editor: save the project's report defaults here and share them."""
     from . import report
     cur = report.load_defaults(project)
-    cur.update({k: (fields.get(k) or "").strip() for k in report.DEFAULT_KEYS + report.STOP_KEYS if k in fields})
+    cur.update({k: (fields.get(k) or "").strip() for k in report.DEFAULT_KEYS + report.KEPT_KEYS if k in fields})
     report.save_defaults(project, cur)
     return profile_changed(project, "report_defaults", by, wait=True)
 

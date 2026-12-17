@@ -118,6 +118,7 @@ def pipeline(run_id):
             raise Abort("cancelled before launch")
 
         health.check_before(ids, L)
+        _bring_baseline(meta, L)
         pid = _launch(run_id, meta, master, ips, L)
         meta = runner.update(run_id, status="running", started=time.time(), remote_pid=pid, remote_offset=0,
                              remote_hosts=ips, stage="running")
@@ -469,15 +470,7 @@ def finish(run_id, rc):
             L(f"WARNING: results not downloaded ({exc}). They stay on the Master; use Reports → Fetch from Master.")
             updates["result_remote_only"] = result_dir
     meta = runner.update(run_id, status=status, ended=time.time(), **updates)
-    try:
-        found = measure.of_run(meta)
-        if found is not None:
-            meta = runner.update(run_id, measure=found)
-            for a in found:
-                if a["level"] == "warn":
-                    L(f"CHECK THE MEASUREMENT: {a['text']}")
-    except Exception as exc:  # noqa: BLE001 - informative: the result is what it is
-        L(f"the measurement could not be reviewed: {type(exc).__name__}: {exc}")
+    meta = _review(meta, L)
     L(f"run {status} (exit {rc})")
     runner._fire("end", meta)
     if meta.get("stop_after"):
@@ -523,6 +516,51 @@ def safe_extract(tf, base, top):
             os.utime(target, (member.mtime, member.mtime))
         except (OSError, OverflowError, ValueError):
             pass
+
+
+def _review(meta, L):
+    """What the report says about itself (measure.py) and against the earlier tests (regress.py). Never fails."""
+    try:
+        found = measure.of_run(meta)
+        if found is not None:
+            meta = runner.update(meta["id"], measure=found)
+            for a in found:
+                if a["level"] == "warn":
+                    L(f"CHECK THE MEASUREMENT: {a['text']}")
+    except Exception as exc:  # noqa: BLE001 - informative: the result is what it is
+        L(f"the measurement could not be reviewed: {type(exc).__name__}: {exc}")
+    return runner.compare_with_before(meta, L)
+
+
+def arrived(project, result_dir, L):
+    """A report was brought from the Master: if it is of a test of this computer that ended without it, the test gets
+    its report and the reviews it missed. Never fails."""
+    from . import team
+    try:
+        meta = next((m for m in runner.list_runs(project=project, limit=500)
+                     if m.get("kind") == "test" and m.get("result_remote_only") == result_dir), None)
+        if not meta:
+            return
+        _review(runner.update(meta["id"], result_dir=result_dir, result_remote_only=None), L)
+        L(f"run {meta['id']}: it has its report now, and was compared with the earlier ones")
+        team.republish(meta["id"])
+    except Exception as exc:  # noqa: BLE001 - the report is already here
+        L(f"the run of this report was not updated: {type(exc).__name__}: {exc}")
+
+
+def _bring_baseline(meta, L):
+    """In the background while the test starts, so its end has something to compare with and does not wait for it."""
+    from . import regress
+
+    def work():
+        try:
+            base = regress.baseline_to_bring(meta["project"], meta.get("script"))
+            if base:
+                L(f"bringing the report of the baseline ({base}) to compare this test at the end")
+                collect(meta["project"], base, L, include_jtl=False)
+        except Exception as exc:  # noqa: BLE001 - the end says that it is not here
+            L(f"the baseline was not downloaded: {exc}")
+    threading.Thread(target=work, daemon=True).start()
 
 
 def collect(project, result_dir, L, token=None, include_jtl=True):
@@ -933,4 +971,5 @@ def op_team_sync(log):
 def op_fetch(project, result_dir):
     def job(log):
         collect(project, result_dir, log)
+        arrived(project, result_dir, log)
     return job

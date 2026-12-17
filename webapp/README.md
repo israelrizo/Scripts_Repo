@@ -82,6 +82,22 @@ calls the real JMeter and appends the UI overrides, `-Jdata_dir=<project>/data`,
 **Local mode** (*Settings → AWS* disabled): the same, executed on the machine where the app runs (legacy setup with
 the app installed on the Master).
 
+## Reservations of the Master
+
+Servers → Reservations. While a reservation lasts only its owner's tests start; running tests are never stopped. One file
+per installation in `.jmcc/reservations/` on the Master (`srapp/reservations.py`), checked on this computer and again just
+before copying the scripts. It counts from the moment it reaches the Master: made with the servers off, it waits here.
+A scheduled test that finds the Master reserved waits up to 30 minutes for it.
+Installations with an older version ignore reservations.
+
+## Worse than before
+
+When a test ends, `srapp/regress.py` compares each transaction with the baseline (Reports → ☆ Base) or with the median of
+the last 5 tests with the same load (3 at least). A difference counts over the project's percentage (Settings, 15 by
+default), over 30 ms and, against several tests, worse than all of them. The verdict does not change.
+A baseline that is not on this computer is brought while the test starts, so the end notices never wait for it. A report
+fetched after the end of its test is compared when it arrives.
+
 ## Automatic stop
 
 Project → Settings → Acceptance criteria → *Automatic stop* (AWS mode). `srapp/guard.py` runs on the Master next to the

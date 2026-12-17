@@ -199,7 +199,23 @@ def _wait(run_id, proc, log):
         if m:
             meta["result_dir"] = Path(m.group(1)).name
     _save(meta)
+    meta = compare_with_before(meta, lambda m: None)
     _fire("end", meta)
+
+
+def compare_with_before(meta, log):
+    """Look for regressions and keep them with the run. Informative: whatever happens, the result is what it is."""
+    from . import regress
+    try:
+        found = regress.of_run(meta)
+        if found is None:
+            return meta
+        for text in regress.lines(found):
+            log(f"WORSE THAN BEFORE: {text}")
+        return update(meta["id"], regression=found)
+    except Exception as exc:  # noqa: BLE001
+        log(f"the test could not be compared with the earlier ones: {type(exc).__name__}: {exc}")
+        return meta
 
 
 def _team_tag(project, tag, t):
