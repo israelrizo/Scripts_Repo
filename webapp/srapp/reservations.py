@@ -93,7 +93,8 @@ def _folder():
 
 
 def _pull():
-    """Bring everybody's reservations. Returns the time on the Master."""
+    """Bring everybody's reservations. Returns the time on the Master, always after those already there: its clock gives
+    whole seconds, and one sent in the same second as another must not win over it."""
     d = team.q(_folder())
     rc, out, err = aws.run(aws.cfg()["master"],
                            "echo \"@@T@@ $(date +%s)\"\n"
@@ -108,10 +109,12 @@ def _pull():
     recs = []
     for n in range(0, len(names), team.BATCH):
         recs += team._fetch_remote(names[n:n + team.BATCH], "reservations", team.INSTALL_RE)
-    team._store("reservations.json", {"at": time.time(), "others": [i for r in recs for i in _clean(r)],
+    others = [i for r in recs for i in _clean(r)]
+    team._store("reservations.json", {"at": time.time(), "others": others,
                                       "released": {i: w.strip() for i, w in re.findall(r"@@X@@ ([0-9a-f]{12})(.*)", out)}})
     t = re.search(r"@@T@@ (\d+)", out)
-    return float(t.group(1)) if t else time.time()
+    at = float(t.group(1)) if t else time.time()
+    return max([at] + [i["since"] + .001 for i in others if i["since"] < at + 1])
 
 
 def _push(items, at):
